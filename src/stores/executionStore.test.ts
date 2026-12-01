@@ -3242,6 +3242,26 @@ describe('useExecutionStore - storeJob and workflow path tracking', () => {
     expect(store.jobIdToWorkflowId.size).toBe(1)
   })
 
+  it('releases inactive mappings and keeps locally tracked jobs across queue pages', () => {
+    store.queuedJobs['local'] = { nodes: {} }
+    store.registerJobWorkflowIdMapping('local', 'wf-1')
+    store.registerJobWorkflowIdMapping('visible', 'wf-2')
+    store.registerJobWorkflowIdMapping('finished', 'wf-3')
+    store.ensureSessionWorkflowPath('finished', '/history.json')
+
+    store.pruneInactiveJobWorkflowIds(new Set(['visible']))
+
+    expect(store.jobIdToWorkflowId).toEqual(
+      new Map([
+        ['local', 'wf-1'],
+        ['visible', 'wf-2']
+      ])
+    )
+    expect(store.jobIdToSessionWorkflowPath.get('finished')).toBe(
+      '/history.json'
+    )
+  })
+
   it('ensureSessionWorkflowPath is idempotent and updates on change', () => {
     store.ensureSessionWorkflowPath('job-1', '/a.json')
     store.ensureSessionWorkflowPath('job-1', '/a.json')

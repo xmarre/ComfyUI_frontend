@@ -1416,6 +1416,18 @@ export const useExecutionStore = defineStore('execution', () => {
     flushPendingSkippedOutputs(jobId)
   }
 
+  function pruneInactiveJobWorkflowIds(activeIds: ReadonlySet<JobId>) {
+    for (const id of jobIdToWorkflowId.value.keys()) {
+      if (
+        !activeIds.has(id) &&
+        id !== activeJobId.value &&
+        !Object.hasOwn(queuedJobs.value, id)
+      ) {
+        jobIdToWorkflowId.value.delete(id)
+      }
+    }
+  }
+
   /**
    * Convert a NodeLocatorId to an execution context ID
    * @param locatorId The NodeLocatorId
@@ -1522,6 +1534,7 @@ export const useExecutionStore = defineStore('execution', () => {
     storeJob,
     registerJobOwner,
     registerJobWorkflowIdMapping,
+    pruneInactiveJobWorkflowIds,
     uniqueExecutingNodeIdStrings,
     // Raw executing progress data for backward compatibility in ComfyApp.
     _executingNodeProgress,
