@@ -29,7 +29,9 @@ describe('resultItemPreviewUrl', () => {
     ({ filename, supportsResize, expected }) => {
       const supports = vi
         .spyOn(api, 'serverSupportsFeature')
-        .mockImplementation((flag) => flag === 'view_image_resize' && supportsResize)
+        .mockImplementation(
+          (flag) => flag === 'view_image_resize' && supportsResize
+        )
       try {
         const item = resultItem({ filename })
         const url = new URL(
@@ -38,7 +40,10 @@ describe('resultItemPreviewUrl', () => {
         )
         expect(url.searchParams.get('res')).toBe(expected)
         const full = new URL(
-          resultItemPreviewUrl(item, { fullRes: true, localThumbnailSize: 128 }),
+          resultItemPreviewUrl(item, {
+            fullRes: true,
+            localThumbnailSize: 128
+          }),
           window.location.origin
         )
         expect(full.searchParams.has('res')).toBe(false)

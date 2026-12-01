@@ -277,6 +277,21 @@ export class TaskItemImpl {
   }
 }
 
+function reconcileTaskItems(
+  current: TaskItemImpl[],
+  jobs: readonly JobListItem[]
+): TaskItemImpl[] {
+  const currentById = new Map(current.map((task) => [task.jobId, task]))
+  const next = jobs.map((job) => {
+    const task = currentById.get(job.id)
+    return task && isEqual(task.job, job) ? task : new TaskItemImpl(job)
+  })
+  return next.length === current.length &&
+    next.every((task, index) => task === current[index])
+    ? current
+    : next
+}
+
 export const useQueueStore = defineStore('queue', () => {
   // Use shallowRef because TaskItemImpl instances are immutable and arrays are
   // replaced entirely (not mutated), so deep reactivity would waste performance
@@ -348,9 +363,14 @@ export const useQueueStore = defineStore('queue', () => {
 
       if (queueResult.status === 'fulfilled') {
         const queue = queueResult.value
-        // API returns pre-sorted data (sort_by=create_time&order=desc)
-        runningTasks.value = queue.Running.map((job) => new TaskItemImpl(job))
-        pendingTasks.value = queue.Pending.map((job) => new TaskItemImpl(job))
+        runningTasks.value = reconcileTaskItems(
+          runningTasks.value,
+          queue.Running
+        )
+        pendingTasks.value = reconcileTaskItems(
+          pendingTasks.value,
+          queue.Pending
+        )
 
         const appearedTasks = [...pendingTasks.value, ...runningTasks.value]
         const executionStore = useExecutionStore()
@@ -367,6 +387,7 @@ export const useQueueStore = defineStore('queue', () => {
           ...queue.Pending.map((j) => j.id)
         ])
         executionStore.recordJobIdsAtLoad(activeJobIds)
+        executionStore.pruneInactiveJobWorkflowIds(activeJobIds)
         executionStore.reconcileInitializingJobs(activeJobIds)
         useJobModelDownloadStore().reconcileActiveJobs(activeJobIds)
       } else {
@@ -374,44 +395,14 @@ export const useQueueStore = defineStore('queue', () => {
       }
 
       if (historyResult.status === 'fulfilled') {
-        const history = historyResult.value
-        const currentHistory = toValue(historyTasks)
-
-        // Sort by create_time descending and limit to maxItems
-        const sortedHistory = [...history]
+        const sortedHistory = [...historyResult.value]
           .sort((a, b) => b.create_time - a.create_time)
           .slice(0, toValue(maxHistoryItems))
 
-        // Reuse existing TaskItemImpl instances or create new
-        // Must recreate if outputs_count changed (e.g., API started returning it)
-        const existingByJobId = new Map(
-          currentHistory.map((impl) => [impl.jobId, impl])
+        historyTasks.value = reconcileTaskItems(
+          historyTasks.value,
+          sortedHistory
         )
-
-        const nextHistoryTasks = sortedHistory.map((job) => {
-          const existing = existingByJobId.get(job.id)
-          if (!existing) return new TaskItemImpl(job)
-          // Recreate if outputs_count changed to ensure lazy loading works
-          if (
-            existing.outputsCount !== (job.outputs_count ?? undefined) ||
-            existing.previewableOutputsCount !==
-              (job.previewable_outputs_count ?? undefined) ||
-            !isEqual(existing.job.deployment, job.deployment)
-          ) {
-            return new TaskItemImpl(job)
-          }
-          return existing
-        })
-
-        const isHistoryUnchanged =
-          nextHistoryTasks.length === currentHistory.length &&
-          nextHistoryTasks.every(
-            (task, index) => task === currentHistory[index]
-          )
-
-        if (!isHistoryUnchanged) {
-          historyTasks.value = nextHistoryTasks
-        }
         hasFetchedHistorySnapshot.value = true
       } else {
         console.error('Failed to fetch history:', historyResult.reason)
