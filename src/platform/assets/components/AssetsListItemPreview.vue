@@ -26,6 +26,7 @@
       v-else-if="failedImageUrl !== previewUrl"
       :src="previewUrl"
       :alt="previewAlt"
+      :fetchpriority="imageFetchPriority"
       class="size-full object-cover"
       :draggable="false"
       @error="failedImageUrl = previewUrl"
@@ -62,6 +63,7 @@ import { ref } from 'vue'
 const {
   previewUrl,
   previewAlt,
+  imageFetchPriority,
   iconName,
   iconClass,
   isVideoPreview,
@@ -70,6 +72,7 @@ const {
 } = defineProps<{
   previewUrl?: string
   previewAlt: string
+  imageFetchPriority?: 'low'
   iconName?: string
   iconClass?: string
   isVideoPreview: boolean

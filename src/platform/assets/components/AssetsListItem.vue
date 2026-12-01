@@ -34,6 +34,7 @@
         <AssetsListItemPreview
           :preview-url
           :preview-alt
+          :image-fetch-priority
           :icon-name
           :icon-class
           :is-video-preview
@@ -133,6 +134,7 @@ const emit = defineEmits<{
 const {
   previewUrl,
   previewAlt = '',
+  imageFetchPriority,
   iconName,
   iconAriaLabel,
   iconClass,
@@ -148,6 +150,7 @@ const {
 } = defineProps<{
   previewUrl?: string
   previewAlt?: string
+  imageFetchPriority?: 'low'
   iconName?: string
   iconAriaLabel?: string
   iconClass?: string
