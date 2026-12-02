@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
+import { fromPartial } from '@total-typescript/shoehorn'
+import type { ComfyWorkflow } from '@/platform/workflow/management/stores/comfyWorkflow'
 
 import { useReconnectQueueRefresh } from '@/composables/useReconnectQueueRefresh'
 import { JobNotFoundError } from '@comfyorg/api-client/fetchJobs'
@@ -52,8 +54,16 @@ describe('useReconnectQueueRefresh', () => {
         vi.mocked(api.clearItems).mockResolvedValue(undefined)
         for (let i = 0; i < 3; i++) {
           const id = `removed-${i}`
-          execution.queuedJobs[id] = { nodes: {} }
-          execution.registerJobWorkflowIdMapping(id, 'wf-1')
+          execution.storeJob({
+            id,
+            nodes: ['1'],
+            promptOutput: { '1': { inputs: {}, class_type: 'TestNode' } },
+            workflow: fromPartial<ComfyWorkflow>({
+              path: '/workflows/pending.json',
+              activeState: { id: 'wf-1' }
+            }),
+            mode: 'graph'
+          })
           vi.mocked(api.getQueue).mockResolvedValueOnce({
             Running: [],
             Pending: [makeJob(id, 'pending')],
@@ -82,6 +92,7 @@ describe('useReconnectQueueRefresh', () => {
   )
 
   it('keeps ownership when a pending cancellation check races execution start', async () => {
+    vi.useFakeTimers()
     const execution = useExecutionStore()
     const queue = useQueueStore()
     const scope = effectScope()
@@ -108,52 +119,60 @@ describe('useReconnectQueueRefresh', () => {
       })
       lookup.reject(new JobNotFoundError())
       await lookup.promise.catch(() => undefined)
-      await Promise.resolve()
+      await vi.advanceTimersByTimeAsync(0)
 
       expect(execution.activeJobId).toBe('racing')
       expect(execution.jobIdToWorkflowId.has('racing')).toBe(true)
     } finally {
       scope.stop()
+      vi.useRealTimers()
     }
   })
 
-  it('revokes an active job Blob URL when reconnect discovers a missed completion', async () => {
-    const execution = useExecutionStore()
-    const previews = useJobPreviewStore()
-    useSettingStore().settingValues['Comfy.Execution.PreviewMethod'] =
-      'latent2rgb'
-    const create = vi.fn(() => 'blob:missed-terminal')
-    const revoke = vi.fn()
-    vi.stubGlobal(
-      'URL',
-      Object.assign(class extends URL {}, {
-        createObjectURL: create,
-        revokeObjectURL: revoke
-      })
-    )
-    try {
-      const url = createSharedObjectUrl(new Blob(['preview']))
-      execution.queuedJobs['finished'] = { nodes: {} }
-      api.dispatchCustomEvent('execution_start', {
-        prompt_id: 'finished',
-        timestamp: 0
-      })
-      previews.setPreviewUrl('finished', url)
-      releaseSharedObjectUrl(url)
-      vi.mocked(api.getJobDetail).mockResolvedValue(
-        makeJob('finished', 'completed')
+  it.for(['missed completion', 'confirmed removal with only a preview'])(
+    'releases its active Blob URL after %s',
+    async (outcome) => {
+      const execution = useExecutionStore()
+      const previews = useJobPreviewStore()
+      useSettingStore().settingValues['Comfy.Execution.PreviewMethod'] =
+        'latent2rgb'
+      const create = vi.fn(() => 'blob:missed-terminal')
+      const revoke = vi.fn()
+      vi.stubGlobal(
+        'URL',
+        Object.assign(class extends URL {}, {
+          createObjectURL: create,
+          revokeObjectURL: revoke
+        })
       )
+      try {
+        const url = createSharedObjectUrl(new Blob(['preview']))
+        if (outcome === 'missed completion') {
+          execution.queuedJobs['finished'] = { nodes: {} }
+          api.dispatchCustomEvent('execution_start', {
+            prompt_id: 'finished',
+            timestamp: 0
+          })
+          vi.mocked(api.getJobDetail).mockResolvedValue(
+            makeJob('finished', 'completed')
+          )
+        } else {
+          vi.mocked(api.getJobDetail).mockRejectedValue(new JobNotFoundError())
+        }
+        previews.setPreviewUrl('finished', url)
+        releaseSharedObjectUrl(url)
 
-      expect(revoke).not.toHaveBeenCalled()
-      await useReconnectQueueRefresh()()
+        expect(revoke).not.toHaveBeenCalled()
+        await useReconnectQueueRefresh()()
 
-      expect(execution.activeJobId).toBeNull()
-      expect(previews.nodePreviewsByPromptId['finished']).toBeUndefined()
-      expect(revoke).toHaveBeenCalledExactlyOnceWith(url)
-    } finally {
-      vi.unstubAllGlobals()
+        expect(execution.activeJobId).toBeNull()
+        expect(previews.nodePreviewsByPromptId['finished']).toBeUndefined()
+        expect(revoke).toHaveBeenCalledExactlyOnceWith(url)
+      } finally {
+        vi.unstubAllGlobals()
+      }
     }
-  })
+  )
 
   it('forwards running+pending job ids to clearActiveJobIfStale', async () => {
     vi.mocked(api.getQueue).mockResolvedValue({

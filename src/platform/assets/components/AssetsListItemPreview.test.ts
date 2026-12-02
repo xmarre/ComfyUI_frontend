@@ -23,3 +23,50 @@ describe('queue image requests', () => {
     expect(screen.getByAltText('preview')).toHaveAttribute('src', thumbnail)
   })
 })
+
+describe('local thumbnail retry lifetime', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('stops after the bounded retry sequence and keeps the original query', async () => {
+    vi.useFakeTimers()
+    mountPreview()
+    for (const delay of [500, 1000, 2000, 4000, 8000]) {
+      await fireEvent.error(screen.getByAltText('preview'))
+      await vi.advanceTimersByTimeAsync(delay)
+      expect(screen.getByAltText('preview')).toHaveAttribute('src', thumbnail)
+    }
+
+    await fireEvent.error(screen.getByAltText('preview'))
+    await vi.runAllTimersAsync()
+    expect(screen.queryByAltText('preview')).not.toBeInTheDocument()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('cancels the old retry when the URL changes and cancels pending work on unmount', async () => {
+    vi.useFakeTimers()
+    const { rerender, unmount } = mountPreview()
+    await fireEvent.error(screen.getByAltText('preview'))
+    const next = '/api/view?filename=two.jpg&res=128'
+    await rerender({
+      previewUrl: next,
+      previewAlt: 'preview',
+      isVideoPreview: false
+    })
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(screen.getByAltText('preview')).toHaveAttribute('src', next)
+
+    await fireEvent.error(screen.getByAltText('preview'))
+    expect(vi.getTimerCount()).toBe(1)
+    unmount()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('keeps the existing failure behavior for a full-size image', async () => {
+    vi.useFakeTimers()
+    mountPreview('/api/view?filename=one.png')
+    await fireEvent.error(screen.getByAltText('preview'))
+    await vi.runAllTimersAsync()
+    expect(screen.queryByAltText('preview')).not.toBeInTheDocument()
+  })
+})

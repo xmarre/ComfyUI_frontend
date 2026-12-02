@@ -300,14 +300,16 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     for (const { jobId, job, startedAt, outcome } of outcomes) {
       if (!stillFollowed.has(jobId)) continue
       const current = executionStore.queuedJobs[jobId]
-      if (outcome.state === 'ended' && current === job) {
+      if (current !== job || queueStore.queueSnapshot?.activeIds.has(jobId)) {
+        activeJobIds.add(jobId)
+        continue
+      }
+      if (outcome.state === 'ended') {
         incompleteCompletions.delete(jobId)
         replayOutcome(jobId, outcome)
       } else if (
         outcome.state === 'removed' &&
-        current === job &&
-        current?.executionStartedAt === startedAt &&
-        !queueStore.queueSnapshot?.activeIds.has(jobId)
+        current?.executionStartedAt === startedAt
       ) {
         incompleteCompletions.delete(jobId)
         removed.push(jobId)
@@ -315,7 +317,6 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
         const historyTask = historyByJobId.get(jobId)
         if (
           outcome.state === 'unknown' &&
-          current === job &&
           historyTask?.status === 'completed'
         ) {
           useJobPreviewStore().clearPreview(jobId)
