@@ -361,6 +361,23 @@ describe('useQueueStore', () => {
     store = useQueueStore()
   })
 
+  it('keeps a workflow mapping omitted from a truncated active page', async () => {
+    const execution = useExecutionStore()
+    execution.registerJobWorkflowIdMapping('older-job', 'wf-1')
+    vi.mocked(api.getQueue).mockResolvedValue({
+      Running: [],
+      Pending: Array.from({ length: 200 }, (_, i) =>
+        createPendingJob(i + 1, `new-${i}`)
+      ),
+      complete: false
+    })
+    vi.mocked(api.getHistory).mockResolvedValue([])
+
+    await store.update()
+
+    expect(execution.jobIdToWorkflowId.get('older-job')).toBe('wf-1')
+  })
+
   describe('initial state', () => {
     it('should have empty state on initialization', () => {
       expect(store.runningTasks).toEqual([])

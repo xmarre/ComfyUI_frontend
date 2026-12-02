@@ -200,6 +200,7 @@ export const useExecutionStore = defineStore('execution', () => {
    * Map of job ID to workflow ID for quick lookup across the app.
    */
   const jobIdToWorkflowId = ref<Map<JobId, WorkflowId>>(new Map())
+  const recentInactiveRunErrorKeys = new Map<JobId, string>()
 
   /**
    * Map of job ID to workflow file path in the current session.
@@ -544,6 +545,7 @@ export const useExecutionStore = defineStore('execution', () => {
     pendingSkippedOutputsByJobId.clear()
     jobIdToWorkflow.clear()
     jobIdToStampedWorkflowId.clear()
+    recentInactiveRunErrorKeys.clear()
 
     cancelPendingProgressUpdates()
   }
@@ -994,7 +996,9 @@ export const useExecutionStore = defineStore('execution', () => {
       workflow?.activeState?.id ??
       workflow?.initialState?.id ??
       jobIdToWorkflowId.value.get(jobId)
-    if (graphId === undefined) return null
+    if (graphId === undefined) {
+      return recentInactiveRunErrorKeys.get(jobId) ?? null
+    }
 
     const path =
       workflow?.path ??
@@ -1210,9 +1214,11 @@ export const useExecutionStore = defineStore('execution', () => {
   }
 
   function forgetFinishedJobs(jobIds: Iterable<JobId>) {
+    const followed = followedJobIds()
     for (const jobId of jobIds) {
-      if (!(jobId in queuedJobs.value)) continue
+      if (!followed.has(jobId)) continue
       const workflow = jobIdToWorkflow.get(jobId)
+      clearInitializationByJobId(jobId)
       forgetJob(jobId)
       if (jobId === activeJobId.value) handOffActiveJob()
       if (
@@ -1223,6 +1229,15 @@ export const useExecutionStore = defineStore('execution', () => {
         clearWorkflowStatus(workflow)
       }
     }
+  }
+
+  function followedJobIds() {
+    const ids = new Set([
+      ...Object.keys(queuedJobs.value),
+      ...Object.keys(useJobPreviewStore().nodePreviewsByPromptId)
+    ])
+    if (activeJobId.value) ids.add(activeJobId.value)
+    return ids
   }
 
   function hasStartedJobForWorkflow(workflow: ComfyWorkflow): boolean {
@@ -1242,6 +1257,7 @@ export const useExecutionStore = defineStore('execution', () => {
       progressByJob.value = rest
     }
     useJobPreviewStore().clearPreview(jobId)
+    retireJobWorkflowId(jobId)
     jobIdToWorkflow.delete(jobId)
     jobIdToStampedWorkflowId.delete(jobId)
     if (jobId in queuedJobs.value)
@@ -1410,20 +1426,27 @@ export const useExecutionStore = defineStore('execution', () => {
    */
   function registerJobWorkflowIdMapping(jobId: JobId, workflowId: WorkflowId) {
     if (!jobId || !workflowId) return
+    recentInactiveRunErrorKeys.delete(jobId)
     jobIdToWorkflowId.value.set(jobId, workflowId)
     rememberStampedWorkflowId(jobId, workflowId)
     flushPendingExecutionError(jobId)
     flushPendingSkippedOutputs(jobId)
   }
 
+  function retireJobWorkflowId(jobId: JobId) {
+    if (!jobIdToWorkflowId.value.has(jobId)) return
+    const runErrorKey = runErrorKeyForJob(jobId)
+    if (runErrorKey !== null) {
+      bufferByJobId(recentInactiveRunErrorKeys, jobId, runErrorKey)
+    }
+    jobIdToWorkflowId.value.delete(jobId)
+  }
+
   function pruneInactiveJobWorkflowIds(activeIds: ReadonlySet<JobId>) {
+    const followed = followedJobIds()
     for (const id of jobIdToWorkflowId.value.keys()) {
-      if (
-        !activeIds.has(id) &&
-        id !== activeJobId.value &&
-        !Object.hasOwn(queuedJobs.value, id)
-      ) {
-        jobIdToWorkflowId.value.delete(id)
+      if (!activeIds.has(id) && !followed.has(id)) {
+        retireJobWorkflowId(id)
       }
     }
   }
@@ -1528,6 +1551,7 @@ export const useExecutionStore = defineStore('execution', () => {
     recordJobIdsAtLoad,
     clearActiveJobIfStale,
     forgetFinishedJobs,
+    followedJobIds,
     bindExecutionEvents,
     unbindExecutionEvents,
     onJobReset: jobReset.on,

@@ -1134,6 +1134,33 @@ describe('useExecutionStore - background workflow error routing', () => {
     expect(errorStore.lastExecutionError?.prompt_id).toBe('job-b')
   })
 
+  it('attributes a late failure after the queue mapping has been retired', () => {
+    store.registerJobWorkflowIdMapping('job-b', graphBId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+    expect(store.jobIdToWorkflowId.has('job-b')).toBe(false)
+
+    fireExecutionError('job-b')
+
+    expect(errorStore.lastExecutionError).toBeNull()
+    errorStore.setActiveGraph(graphBId, workflowB.path)
+    expect(errorStore.lastExecutionError?.prompt_id).toBe('job-b')
+  })
+
+  it('does not turn a retired ambiguous mapping into a new error owner', () => {
+    const duplicate = makeWorkflow('/workflows/duplicate.json', graphBId)
+    Object.assign(useWorkflowStore(), {
+      openWorkflows: [workflowA, workflowB, duplicate]
+    })
+    store.registerJobWorkflowIdMapping('job-b', graphBId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+    Object.assign(useWorkflowStore(), { openWorkflows: [workflowA, duplicate] })
+
+    fireExecutionError('job-b')
+
+    errorStore.setActiveGraph(graphBId, duplicate.path)
+    expect(errorStore.lastExecutionError).toBeNull()
+  })
+
   it('resets the active job and flushes its buffered failure after mapping', () => {
     fireExecutionStart('job-b')
     fireExecutionError('job-b')

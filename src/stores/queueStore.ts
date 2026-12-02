@@ -298,6 +298,11 @@ export const useQueueStore = defineStore('queue', () => {
   const runningTasks = shallowRef<TaskItemImpl[]>([])
   const pendingTasks = shallowRef<TaskItemImpl[]>([])
   const historyTasks = shallowRef<TaskItemImpl[]>([])
+  const queueSnapshot = shallowRef<{
+    activeIds: ReadonlySet<string>
+    followedIds: ReadonlySet<string>
+    complete: boolean
+  }>()
   const hasFetchedHistorySnapshot = ref(false)
   const maxHistoryItems = ref(64)
   const isLoading = ref(false)
@@ -355,6 +360,8 @@ export const useQueueStore = defineStore('queue', () => {
     updateState.inFlight = true
     updateState.dirty = false
     isLoading.value = true
+    const executionStore = useExecutionStore()
+    const followedIds = executionStore.followedJobIds()
     try {
       const [queueResult, historyResult] = await Promise.allSettled([
         api.getQueue({ throwOnError: true }),
@@ -373,7 +380,6 @@ export const useQueueStore = defineStore('queue', () => {
         )
 
         const appearedTasks = [...pendingTasks.value, ...runningTasks.value]
-        const executionStore = useExecutionStore()
         appearedTasks.forEach((task) => {
           const jobIdString = task.jobId
           const workflowId = task.workflowId
@@ -387,9 +393,18 @@ export const useQueueStore = defineStore('queue', () => {
           ...queue.Pending.map((j) => j.id)
         ])
         executionStore.recordJobIdsAtLoad(activeJobIds)
-        executionStore.pruneInactiveJobWorkflowIds(activeJobIds)
-        executionStore.reconcileInitializingJobs(activeJobIds)
-        useJobModelDownloadStore().reconcileActiveJobs(activeJobIds)
+        if (queue.complete === true) {
+          executionStore.pruneInactiveJobWorkflowIds(activeJobIds)
+        }
+        if (queue.complete !== false) {
+          executionStore.reconcileInitializingJobs(activeJobIds)
+          useJobModelDownloadStore().reconcileActiveJobs(activeJobIds)
+        }
+        queueSnapshot.value = {
+          activeIds: activeJobIds,
+          followedIds,
+          complete: queue.complete === true
+        }
       } else {
         console.error('Failed to fetch queue:', queueResult.reason)
       }
@@ -435,6 +450,7 @@ export const useQueueStore = defineStore('queue', () => {
     runningTasks,
     pendingTasks,
     historyTasks,
+    queueSnapshot,
     hasFetchedHistorySnapshot,
     maxHistoryItems,
     isLoading,

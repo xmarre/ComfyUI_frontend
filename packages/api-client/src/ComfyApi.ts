@@ -1646,6 +1646,7 @@ export class ComfyApi extends EventTarget {
   async getQueue(options?: { throwOnError?: boolean }): Promise<{
     Running: JobListItem[]
     Pending: JobListItem[]
+    complete?: boolean
   }> {
     try {
       return await fetchQueue(this.fetchApi.bind(this), {
@@ -1688,9 +1689,12 @@ export class ComfyApi extends EventTarget {
    */
   async getJobDetail(
     jobId: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    options?: { reportMissing?: boolean }
   ): Promise<JobDetail | undefined> {
-    return fetchJobDetail(this.fetchApi.bind(this), jobId, signal)
+    return fetchJobDetail(this.fetchApi.bind(this), jobId, signal, {
+      reportMissing: options?.reportMissing && !this.ports.isCloud
+    })
   }
 
   /**
