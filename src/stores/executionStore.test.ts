@@ -1134,6 +1134,48 @@ describe('useExecutionStore - background workflow error routing', () => {
     expect(errorStore.lastExecutionError?.prompt_id).toBe('job-b')
   })
 
+  it('attributes a late failure after the queue mapping has been retired', () => {
+    store.registerJobWorkflowIdMapping('job-b', graphBId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+    expect(store.jobIdToWorkflowId.has('job-b')).toBe(false)
+
+    api.dispatchCustomEvent('execution_start', {
+      prompt_id: 'job-b',
+      workflow_id: graphBId,
+      timestamp: 0
+    })
+    fireExecutionError('job-b')
+
+    expect(errorStore.lastExecutionError).toBeNull()
+    errorStore.setActiveGraph(graphBId, workflowB.path)
+    expect(errorStore.lastExecutionError?.prompt_id).toBe('job-b')
+  })
+
+  it('keeps a WebSocket workflow stamp separate from error attribution', () => {
+    api.dispatchCustomEvent('execution_start', {
+      prompt_id: 'stamp-only',
+      workflow_id: graphAId,
+      timestamp: 0
+    })
+    fireExecutionError('stamp-only')
+    expect(errorStore.lastExecutionError).toBeNull()
+  })
+
+  it('does not turn a retired ambiguous mapping into a new error owner', () => {
+    const duplicate = makeWorkflow('/workflows/duplicate.json', graphBId)
+    Object.assign(useWorkflowStore(), {
+      openWorkflows: [workflowA, workflowB, duplicate]
+    })
+    store.registerJobWorkflowIdMapping('job-b', graphBId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+    Object.assign(useWorkflowStore(), { openWorkflows: [workflowA, duplicate] })
+
+    fireExecutionError('job-b')
+
+    errorStore.setActiveGraph(graphBId, duplicate.path)
+    expect(errorStore.lastExecutionError).toBeNull()
+  })
+
   it('resets the active job and flushes its buffered failure after mapping', () => {
     fireExecutionStart('job-b')
     fireExecutionError('job-b')
@@ -1463,6 +1505,50 @@ describe('session workflow paths on workflow rename', () => {
       'job-old': older.path,
       'job-new': 'workflows/saved.app.json'
     })
+  })
+
+  it('routes late errors to the renamed owner without reassigning a duplicate graph', async () => {
+    const graphId = '22222222-2222-4222-8222-222222222222'
+    const graph = { ...defaultGraph, id: graphId }
+    const renamed = useWorkflowStore().createTemporary('old.app.json', graph)
+    const other = useWorkflowStore().createTemporary('keep.app.json', graph)
+    Object.assign(useWorkflowStore(), { openWorkflows: [renamed] })
+    store.bindExecutionEvents()
+
+    // Queue-only ownership must be resolved while the graph owner is unique.
+    store.registerJobWorkflowIdMapping('job-queue', graphId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+    Object.assign(useWorkflowStore(), { openWorkflows: [renamed, other] })
+    store.ensureSessionWorkflowPath('job-other', other.path, other.instanceId)
+    store.registerJobWorkflowIdMapping('job-other', graphId)
+    store.pruneInactiveJobWorkflowIds(new Set())
+
+    const oldPath = renamed.path
+    await renameWorkflow(renamed, 'workflows/new.app.json')
+    const errorStore = useExecutionErrorStore()
+    const fail = (id: string) =>
+      apiEvents.dispatchEvent(
+        new CustomEvent('execution_error', {
+          detail: {
+            prompt_id: id,
+            node_id: '1',
+            node_type: 'TestNode',
+            exception_message: 'boom',
+            exception_type: 'RuntimeError',
+            traceback: []
+          }
+        })
+      )
+
+    errorStore.setActiveGraph(graphId, oldPath)
+    fail('job-queue')
+    expect(errorStore.lastExecutionError).toBeNull()
+    errorStore.setActiveGraph(graphId, renamed.path)
+    expect(errorStore.lastExecutionError?.prompt_id).toBe('job-queue')
+    fail('job-other')
+    expect(errorStore.lastExecutionError?.prompt_id).toBe('job-queue')
+    errorStore.setActiveGraph(graphId, other.path)
+    expect(errorStore.lastExecutionError?.prompt_id).toBe('job-other')
   })
 
   it('keeps the same map when no job belongs to the renamed workflow', async () => {
@@ -3240,6 +3326,26 @@ describe('useExecutionStore - storeJob and workflow path tracking', () => {
 
     expect(store.jobIdToWorkflowId.get('job-1')).toBe('wf-1')
     expect(store.jobIdToWorkflowId.size).toBe(1)
+  })
+
+  it('releases inactive mappings and keeps locally tracked jobs across queue pages', () => {
+    store.queuedJobs['local'] = { nodes: {} }
+    store.registerJobWorkflowIdMapping('local', 'wf-1')
+    store.registerJobWorkflowIdMapping('visible', 'wf-2')
+    store.registerJobWorkflowIdMapping('finished', 'wf-3')
+    store.ensureSessionWorkflowPath('finished', '/history.json')
+
+    store.pruneInactiveJobWorkflowIds(new Set(['visible']))
+
+    expect(store.jobIdToWorkflowId).toEqual(
+      new Map([
+        ['local', 'wf-1'],
+        ['visible', 'wf-2']
+      ])
+    )
+    expect(store.jobIdToSessionWorkflowPath.get('finished')).toBe(
+      '/history.json'
+    )
   })
 
   it('ensureSessionWorkflowPath is idempotent and updates on change', () => {

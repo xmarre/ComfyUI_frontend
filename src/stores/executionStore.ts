@@ -78,6 +78,12 @@ type RuntimeExecutionError = Omit<
   traceback?: ExecutionErrorWsMessage['traceback'] | null
 }
 
+interface RunErrorOwner {
+  graphId: WorkflowId
+  path: string
+  workflowInstanceId?: string
+}
+
 interface ExecutionNodeInfo {
   title?: string | null
   type?: string | null
@@ -200,6 +206,7 @@ export const useExecutionStore = defineStore('execution', () => {
    * Map of job ID to workflow ID for quick lookup across the app.
    */
   const jobIdToWorkflowId = ref<Map<JobId, WorkflowId>>(new Map())
+  const recentInactiveRunErrorOwners = new Map<JobId, RunErrorOwner>()
 
   /**
    * Map of job ID to workflow file path in the current session.
@@ -544,6 +551,7 @@ export const useExecutionStore = defineStore('execution', () => {
     pendingSkippedOutputsByJobId.clear()
     jobIdToWorkflow.clear()
     jobIdToStampedWorkflowId.clear()
+    recentInactiveRunErrorOwners.clear()
 
     cancelPendingProgressUpdates()
   }
@@ -969,11 +977,11 @@ export const useExecutionStore = defineStore('execution', () => {
    * belong to different error buckets, so an ambiguous match resolves to
    * nothing rather than the wrong workflow.
    */
-  function openWorkflowPathForGraph(graphId: WorkflowId): string | undefined {
+  function openWorkflowForGraph(graphId: WorkflowId): ComfyWorkflow | undefined {
     const matches = workflowStore.openWorkflows.filter(
       (w) => (w.activeState?.id ?? w.initialState?.id) === graphId
     )
-    return matches.length === 1 ? matches[0].path : undefined
+    return matches.length === 1 ? matches[0] : undefined
   }
 
   /**
@@ -988,21 +996,34 @@ export const useExecutionStore = defineStore('execution', () => {
    * recording is suppressed rather than assigning it to whichever workflow is
    * currently visible.
    */
-  function runErrorKeyForJob(jobId: string): string | null {
+  function runErrorOwnerForJob(jobId: JobId): RunErrorOwner | undefined {
     const workflow = jobIdToWorkflow.get(jobId)
     const graphId =
       workflow?.activeState?.id ??
       workflow?.initialState?.id ??
       jobIdToWorkflowId.value.get(jobId)
-    if (graphId === undefined) return null
+    if (graphId === undefined) return recentInactiveRunErrorOwners.get(jobId)
 
-    const path =
-      workflow?.path ??
-      jobIdToSessionWorkflowPath.value.get(jobId) ??
-      openWorkflowPathForGraph(graphId)
-    if (path === undefined) return null
+    const path = workflow?.path ?? jobIdToSessionWorkflowPath.value.get(jobId)
+    if (path !== undefined) {
+      return {
+        graphId,
+        path,
+        workflowInstanceId:
+          workflow?.instanceId ?? jobIdToWorkflowInstanceId.get(jobId)
+      }
+    }
 
-    return executionErrorStore.runErrorKey(graphId, path)
+    const owner = openWorkflowForGraph(graphId)
+    if (!owner) return
+    return { graphId, path: owner.path, workflowInstanceId: owner.instanceId }
+  }
+
+  function runErrorKeyForJob(jobId: JobId): string | null {
+    const owner = runErrorOwnerForJob(jobId)
+    return owner
+      ? executionErrorStore.runErrorKey(owner.graphId, owner.path)
+      : null
   }
 
   function handleExecutionError(e: CustomEvent<ExecutionErrorWsMessage>) {
@@ -1210,9 +1231,11 @@ export const useExecutionStore = defineStore('execution', () => {
   }
 
   function forgetFinishedJobs(jobIds: Iterable<JobId>) {
+    const followed = followedJobIds()
     for (const jobId of jobIds) {
-      if (!(jobId in queuedJobs.value)) continue
+      if (!followed.has(jobId)) continue
       const workflow = jobIdToWorkflow.get(jobId)
+      clearInitializationByJobId(jobId)
       forgetJob(jobId)
       if (jobId === activeJobId.value) handOffActiveJob()
       if (
@@ -1223,6 +1246,15 @@ export const useExecutionStore = defineStore('execution', () => {
         clearWorkflowStatus(workflow)
       }
     }
+  }
+
+  function followedJobIds() {
+    const ids = new Set([
+      ...Object.keys(queuedJobs.value),
+      ...Object.keys(useJobPreviewStore().nodePreviewsByPromptId)
+    ])
+    if (activeJobId.value) ids.add(activeJobId.value)
+    return ids
   }
 
   function hasStartedJobForWorkflow(workflow: ComfyWorkflow): boolean {
@@ -1242,6 +1274,7 @@ export const useExecutionStore = defineStore('execution', () => {
       progressByJob.value = rest
     }
     useJobPreviewStore().clearPreview(jobId)
+    retireJobWorkflowId(jobId)
     jobIdToWorkflow.delete(jobId)
     jobIdToStampedWorkflowId.delete(jobId)
     if (jobId in queuedJobs.value)
@@ -1399,6 +1432,9 @@ export const useExecutionStore = defineStore('execution', () => {
       next.set(jobId, newPath)
     }
     if (next) jobIdToSessionWorkflowPath.value = next
+    for (const owner of recentInactiveRunErrorOwners.values()) {
+      if (owner.workflowInstanceId === workflowInstanceId) owner.path = newPath
+    }
   }
 
   workflowStore.onWorkflowRenamed((workflow) =>
@@ -1410,10 +1446,29 @@ export const useExecutionStore = defineStore('execution', () => {
    */
   function registerJobWorkflowIdMapping(jobId: JobId, workflowId: WorkflowId) {
     if (!jobId || !workflowId) return
+    recentInactiveRunErrorOwners.delete(jobId)
     jobIdToWorkflowId.value.set(jobId, workflowId)
     rememberStampedWorkflowId(jobId, workflowId)
     flushPendingExecutionError(jobId)
     flushPendingSkippedOutputs(jobId)
+  }
+
+  function retireJobWorkflowId(jobId: JobId) {
+    if (!jobIdToWorkflowId.value.has(jobId)) return
+    const owner = runErrorOwnerForJob(jobId)
+    if (owner) {
+      bufferByJobId(recentInactiveRunErrorOwners, jobId, owner)
+    }
+    jobIdToWorkflowId.value.delete(jobId)
+  }
+
+  function pruneInactiveJobWorkflowIds(activeIds: ReadonlySet<JobId>) {
+    const followed = followedJobIds()
+    for (const id of jobIdToWorkflowId.value.keys()) {
+      if (!activeIds.has(id) && !followed.has(id)) {
+        retireJobWorkflowId(id)
+      }
+    }
   }
 
   /**
@@ -1516,12 +1571,14 @@ export const useExecutionStore = defineStore('execution', () => {
     recordJobIdsAtLoad,
     clearActiveJobIfStale,
     forgetFinishedJobs,
+    followedJobIds,
     bindExecutionEvents,
     unbindExecutionEvents,
     onJobReset: jobReset.on,
     storeJob,
     registerJobOwner,
     registerJobWorkflowIdMapping,
+    pruneInactiveJobWorkflowIds,
     uniqueExecutingNodeIdStrings,
     // Raw executing progress data for backward compatibility in ComfyApp.
     _executingNodeProgress,
