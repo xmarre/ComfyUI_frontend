@@ -305,7 +305,7 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     }
     const removed: JobId[] = []
     for (const { jobId, job, startedAt, outcome } of outcomes) {
-      if (!executionStore.followedJobIds().has(jobId)) continue
+      if (!stillFollowed.has(jobId)) continue
       const current = executionStore.queuedJobs[jobId]
       if (current !== job || queueStore.queueSnapshot?.activeIds.has(jobId)) {
         activeJobIds.add(jobId)
@@ -360,6 +360,7 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
       await observing
     } finally {
       observing = undefined
+      if (pendingCheck && !disposed && !inFlight) await drainQueueChecks()
     }
   }
 
