@@ -91,6 +91,66 @@ describe('useReconnectQueueRefresh', () => {
     }
   )
 
+  it('serializes queue observation with reconnect recovery', async () => {
+    const execution = useExecutionStore()
+    const queue = useQueueStore()
+    const scope = effectScope()
+    const refresh = scope.run(() =>
+      useReconnectQueueRefresh({ observeQueue: true })
+    )!
+    try {
+      execution.queuedJobs['observed'] = { nodes: {} }
+      const result = Promise.withResolvers<JobListItem>()
+      vi.mocked(api.getQueue).mockResolvedValue({
+        Running: [],
+        Pending: [],
+        complete: true
+      })
+      vi.mocked(api.getJobDetail).mockReturnValueOnce(result.promise)
+      await queue.update()
+      await vi.waitFor(() => expect(api.getJobDetail).toHaveBeenCalledTimes(1))
+      const recovery = refresh()
+      expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+      result.resolve(makeJob('observed', 'completed'))
+      await recovery
+      expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+      expect(execution.queuedJobs['observed']).toBeUndefined()
+    } finally {
+      scope.stop()
+    }
+  })
+
+  it('aborts an observed detail request on scope disposal', async () => {
+    const execution = useExecutionStore()
+    const queue = useQueueStore()
+    const scope = effectScope()
+    scope.run(() => useReconnectQueueRefresh({ observeQueue: true }))
+    let signal: AbortSignal | undefined
+    try {
+      execution.queuedJobs['observed'] = { nodes: {} }
+      vi.mocked(api.getQueue).mockResolvedValue({
+        Running: [],
+        Pending: [],
+        complete: true
+      })
+      vi.mocked(api.getJobDetail).mockImplementation((_id, requestSignal) => {
+        signal = requestSignal
+        return new Promise((resolve) =>
+          requestSignal?.addEventListener('abort', () => resolve(undefined), {
+            once: true
+          })
+        )
+      })
+      await queue.update()
+      await vi.waitFor(() => expect(signal).toBeDefined())
+      scope.stop()
+      expect(signal?.aborted).toBe(true)
+      expect(execution.queuedJobs['observed']).toBeDefined()
+    } finally {
+      scope.stop()
+    }
+  })
+
   it('keeps ownership when a pending cancellation check races execution start', async () => {
     vi.useFakeTimers()
     const execution = useExecutionStore()

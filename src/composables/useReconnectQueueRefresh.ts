@@ -66,6 +66,10 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
   let inFlight: Promise<void> | null = null
   let reconnects = 0
   let disposed = false
+  type QueueCheck = { followedIds: ReadonlySet<JobId>; activeIds: Set<JobId> }
+  let pendingCheck: QueueCheck | undefined
+  let observing: Promise<void> | undefined
+  const activeRequests = new Set<AbortController>()
 
   async function fetchDetail(
     jobId: JobId
@@ -73,6 +77,8 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     await detailRequests.acquire()
     const request = new AbortController()
     try {
+      if (disposed) return undefined
+      activeRequests.add(request)
       return await withTimeout(
         () => api.getJobDetail(jobId, request.signal, { reportMissing: true }),
         DETAIL_TIMEOUT_MS
@@ -82,6 +88,7 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
       if (error instanceof JobNotFoundError) return 'removed'
       return undefined
     } finally {
+      activeRequests.delete(request)
       detailRequests.release()
     }
   }
@@ -298,7 +305,7 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     }
     const removed: JobId[] = []
     for (const { jobId, job, startedAt, outcome } of outcomes) {
-      if (!stillFollowed.has(jobId)) continue
+      if (!executionStore.followedJobIds().has(jobId)) continue
       const current = executionStore.queuedJobs[jobId]
       if (current !== job || queueStore.queueSnapshot?.activeIds.has(jobId)) {
         activeJobIds.add(jobId)
@@ -338,38 +345,45 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     executionStore.forgetFinishedJobs(removed)
   }
 
+  async function drainQueueChecks() {
+    if (observing || inFlight || disposed || !pendingCheck) return
+    observing = (async () => {
+      while (pendingCheck && !disposed && !inFlight) {
+        const check = pendingCheck
+        pendingCheck = undefined
+        await reconcileMissingJobs(check.followedIds, check.activeIds, {
+          retryUnknown: false
+        })
+      }
+    })()
+    try {
+      await observing
+    } finally {
+      observing = undefined
+    }
+  }
+
   if (observeQueue) {
-    type QueueCheck = { followedIds: ReadonlySet<JobId>; activeIds: Set<JobId> }
-    let pendingCheck: QueueCheck | undefined
-    let checking = false
     onScopeDispose(() => {
       disposed = true
       pendingCheck = undefined
+      for (const request of activeRequests) request.abort()
     })
 
     watch(
       () => queueStore.queueSnapshot,
       async (snapshot, previous) => {
-        if (!snapshot || inFlight) return
-        const followedIds = new Set(
-          [...snapshot.followedIds].filter(
+        if (!snapshot) return
+        // Keep candidates from a coalesced check even if a later truncated
+        // snapshot cannot establish whether those jobs have left the queue.
+        const followedIds = new Set([
+          ...(pendingCheck?.followedIds ?? []),
+          ...[...snapshot.followedIds].filter(
             (jobId) => snapshot.complete || previous?.activeIds.has(jobId)
           )
-        )
+        ])
         pendingCheck = { followedIds, activeIds: new Set(snapshot.activeIds) }
-        if (checking) return
-        checking = true
-        try {
-          while (pendingCheck && !disposed && !inFlight) {
-            const check = pendingCheck
-            pendingCheck = undefined
-            await reconcileMissingJobs(check.followedIds, check.activeIds, {
-              retryUnknown: false
-            })
-          }
-        } finally {
-          checking = false
-        }
+        await drainQueueChecks()
       }
     )
   }
@@ -394,15 +408,26 @@ export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
     do {
       handled = reconnects
       await refresh()
-    } while (handled !== reconnects)
+    } while (!disposed && handled !== reconnects)
   }
 
   return async function refreshOnReconnect() {
+    if (disposed) return
     reconnects += 1
     if (inFlight) return inFlight
-    inFlight = refreshUntilSettled().finally(() => {
+    // Reconnect recovery and ordinary queue reconciliation must not replay
+    // the same terminal outcome concurrently. A fresh snapshot follows the
+    // outstanding check; newer snapshots are coalesced while reconnecting.
+    inFlight = (async () => {
+      if (observing) await observing
+      if (!disposed) await refreshUntilSettled()
+    })().finally(() => {
       inFlight = null
     })
-    return inFlight
+    try {
+      await inFlight
+    } finally {
+      await drainQueueChecks()
+    }
   }
 }
