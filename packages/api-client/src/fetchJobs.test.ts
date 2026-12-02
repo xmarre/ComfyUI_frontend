@@ -7,7 +7,8 @@ import {
   fetchHistoryPage,
   fetchJobAssets,
   fetchJobDetail,
-  fetchQueue
+  fetchQueue,
+  JobNotFoundError
 } from './fetchJobs'
 import type { RawJobListItem, JobsListResponse } from './jobTypes'
 
@@ -408,6 +409,19 @@ describe('fetchJobs', () => {
       expect(result.Pending[0].id).toBe('pending1')
     })
 
+    it('reports whether the returned page contains every active job', async () => {
+      const job = createMockJob('pending', 'pending')
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(createMockResponse([job], 201, { has_more: true }))
+        )
+        .mockResolvedValueOnce(Response.json(createMockResponse([job])))
+
+      expect((await fetchQueue(mockFetch)).complete).toBe(false)
+      expect((await fetchQueue(mockFetch)).complete).toBe(true)
+    })
+
     it('assigns queue priorities above history', async () => {
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,
@@ -436,7 +450,7 @@ describe('fetchJobs', () => {
 
       const result = await fetchQueue(mockFetch)
 
-      expect(result).toEqual({ Running: [], Pending: [] })
+      expect(result).toEqual({ Running: [], Pending: [], complete: false })
     })
 
     it('propagates errors when requested', async () => {
@@ -449,6 +463,22 @@ describe('fetchJobs', () => {
   })
 
   describe('fetchJobDetail', () => {
+    it('reports a local job-route 404 separately from proxy and transport failures', async () => {
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json({ error: 'Job not found' }, { status: 404 })
+        )
+        .mockResolvedValueOnce(new Response('Not found', { status: 404 }))
+        .mockRejectedValueOnce(new Error('Offline'))
+
+      const read = () =>
+        fetchJobDetail(mockFetch, 'job-1', undefined, { reportMissing: true })
+      await expect(read()).rejects.toBeInstanceOf(JobNotFoundError)
+      await expect(read()).resolves.toBeUndefined()
+      await expect(read()).resolves.toBeUndefined()
+    })
+
     it('fetches job detail by id', async () => {
       const jobDetail = {
         ...createMockJob('job1', 'completed'),
