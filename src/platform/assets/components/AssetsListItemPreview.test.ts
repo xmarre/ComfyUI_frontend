@@ -7,7 +7,12 @@ const thumbnail = '/api/view?filename=one.png&res=128'
 
 function mountPreview(previewUrl = thumbnail) {
   return render(AssetsListItemPreview, {
-    props: { previewUrl, previewAlt: 'preview', isVideoPreview: false }
+    props: {
+      previewUrl,
+      previewAlt: 'preview',
+      isVideoPreview: false,
+      videoFailed: false
+    }
   })
 }
 
@@ -50,7 +55,8 @@ describe('local thumbnail retry lifetime', () => {
     await rerender({
       previewUrl: next,
       previewAlt: 'preview',
-      isVideoPreview: false
+      isVideoPreview: false,
+      videoFailed: false
     })
     expect(vi.getTimerCount()).toBe(0)
     await vi.advanceTimersByTimeAsync(500)

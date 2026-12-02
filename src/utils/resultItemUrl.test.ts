@@ -4,6 +4,15 @@ import { api } from '@/scripts/api'
 import type { AugmentedResultItem } from '@/utils/resultItem'
 import { resultItemPreviewUrl } from '@/utils/resultItemUrl'
 
+const distribution = vi.hoisted(() => ({ isCloud: false }))
+
+vi.mock(import('@/platform/distribution/types'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  get isCloud() {
+    return distribution.isCloud
+  }
+}))
+
 function resultItem(
   overrides: Partial<AugmentedResultItem>
 ): AugmentedResultItem {
@@ -66,6 +75,19 @@ describe('resultItemPreviewUrl', () => {
         rand: '&rand=ignored'
       })
     ).toBe(item.previewUrl)
+  })
+
+  it('keeps the cloud image preview size for queue thumbnails', () => {
+    distribution.isCloud = true
+    try {
+      const url = new URL(
+        resultItemPreviewUrl(resultItem({}), { localThumbnailSize: 128 }),
+        window.location.origin
+      )
+      expect(url.searchParams.get('res')).toBe('512')
+    } finally {
+      distribution.isCloud = false
+    }
   })
 
   it('applies preview format and output revision to generated URLs', () => {
