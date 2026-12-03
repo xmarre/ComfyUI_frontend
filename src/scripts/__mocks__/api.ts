@@ -1,3 +1,4 @@
+import type { TaskOutput } from '@comfyorg/api-client/executionTypes'
 import { TestRunner, assert, vi } from 'vitest'
 
 import type { api as RealApi } from '@/scripts/api'
@@ -67,6 +68,7 @@ const actions = vi.mockObject<
     | 'deleteItem'
     | 'cancelJob'
     | 'getJobDetail'
+    | 'getJobOutputDescriptors'
     | 'getJobAssets'
     | 'getModels'
     | 'getModelFolders'
@@ -127,6 +129,12 @@ const actions = vi.mockObject<
     deleteItem: async () => true,
     async cancelJob() {},
     getJobDetail: async () => undefined,
+    async getJobOutputDescriptors(
+      jobId,
+      signal
+    ): Promise<TaskOutput | undefined> {
+      return (await actions.getJobDetail(jobId, signal))?.outputs
+    },
     async getJobAssets() {
       assert.fail('Configure api.getJobAssets for this test')
     },
