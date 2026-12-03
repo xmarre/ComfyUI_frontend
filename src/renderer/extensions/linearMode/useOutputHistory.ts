@@ -2,6 +2,7 @@ import { useAsyncState } from '@vueuse/core'
 import type { ComputedRef } from 'vue'
 import { computed, toValue, watchEffect } from 'vue'
 
+import { getHistoryOutputSource } from '@/platform/assets/composables/historyOutputRequests'
 import { getOutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
 import type { AssetItem } from '@comfyorg/assets-core/schema'
 import { useWorkflowStore } from '@/platform/workflow/management/stores/workflowStore'
@@ -88,11 +89,14 @@ export function useOutputHistory(): {
   function allOutputs(item?: AssetItem): AugmentedResultItem[] {
     if (!item?.id) return []
 
-    const cached = resolvedCache.get(item.id)
-    if (cached) return filterByOutputNodes(cached)
-
     const user_metadata = getOutputAssetMetadata(item.user_metadata)
     if (!user_metadata) return []
+
+    const source = getHistoryOutputSource(user_metadata)
+    if (!source) {
+      const cached = resolvedCache.get(item.id)
+      if (cached) return filterByOutputNodes(cached)
+    }
 
     if (linearStore.pendingResolve.has(user_metadata.jobId)) {
       const ordered = linearStore.inProgressItems
@@ -102,6 +106,13 @@ export function useOutputHistory(): {
         resolvedCache.set(item.id, ordered)
         return filterByOutputNodes(ordered)
       }
+    }
+
+    if (source) {
+      const resolved = source.observe()
+      return filterByOutputNodes(
+        [...(resolved ?? user_metadata.allOutputs ?? [])].reverse()
+      )
     }
 
     if (

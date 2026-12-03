@@ -6,7 +6,8 @@
  * All distributions use the /jobs endpoint.
  */
 
-import type { JobId } from '@comfyorg/api-client/executionTypes'
+import type { JobId, TaskOutput } from '@comfyorg/api-client/executionTypes'
+import { z } from 'zod'
 import type { ComfyWorkflowJSON } from '@comfyorg/graph-model/workflowSchema'
 import { validateComfyWorkflow } from '@comfyorg/graph-model/workflowSchema'
 
@@ -193,6 +194,31 @@ export async function fetchJobDetail(
     console.error(`Failed to fetch job detail for job ${jobId}:`, error)
     return undefined
   }
+}
+
+const zOutputDescriptors = z.object({
+  id: z.string(),
+  outputs: z.record(z.string(), z.looseObject({}))
+})
+
+export async function fetchJobOutputDescriptors(
+  fetchApi: (url: string, init?: RequestInit) => Promise<Response>,
+  jobId: JobId,
+  signal?: AbortSignal
+): Promise<TaskOutput | undefined> {
+  const response = await fetchApi(
+    `/jobs/${encodeURIComponent(jobId)}/outputs`,
+    {
+      signal
+    }
+  )
+  if (response.status === 404) return undefined
+  if (!response.ok) {
+    throw new JobsApiError(`Failed to fetch job outputs: ${response.status}`)
+  }
+  const { id, outputs } = zOutputDescriptors.parse(await response.json())
+  if (id !== jobId) throw new JobsApiError('Job outputs belong to another job')
+  return outputs
 }
 
 // Server caps the page size at 500; a single job's outputs fit well within a

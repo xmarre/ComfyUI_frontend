@@ -2,6 +2,8 @@ import type { OutputAssetMetadata } from '@/platform/assets/types/outputAssetMet
 import type { AssetItem } from '@comfyorg/assets-core/schema'
 import { isCloud } from '@/platform/distribution/types'
 import type { JobOutputAsset } from '@comfyorg/api-client/jobs/jobTypes'
+import { getHistoryOutputSource } from '@/platform/assets/composables/historyOutputRequests'
+import { filterPreviewableResults } from '@comfyorg/api-client/results/resultItem'
 import { getOutputKey } from '@/platform/assets/utils/outputKeyUtil'
 import {
   getJobAssets,
@@ -249,6 +251,20 @@ async function enrichWithJobAssets(
   })
 }
 
+export function mapResolvedHistoryAssetItems(
+  asset: AssetItem,
+  metadata: OutputAssetMetadata,
+  outputs: AugmentedResultItem[]
+): AssetItem[] {
+  return mapOutputsToAssetItems({
+    jobId: metadata.jobId,
+    outputs: [...filterPreviewableResults(outputs)].reverse(),
+    createdAt: asset.created_at,
+    executionTimeInSeconds: metadata.executionTimeInSeconds,
+    workflow: metadata.workflow
+  })
+}
+
 export async function resolveOutputAssetItems(
   metadata: OutputAssetMetadata,
   {
@@ -259,11 +275,14 @@ export async function resolveOutputAssetItems(
 ): Promise<AssetItem[]> {
   let outputsToDisplay = metadata.allOutputs ?? []
   if (shouldLoadFullOutputs(metadata.outputCount, outputsToDisplay.length)) {
-    const jobDetail = await getJobDetail(metadata.jobId)
-    if (!jobDetail && fallbackItems) return fallbackItems
-    const previewableOutputs = getPreviewableOutputsFromJobDetail(jobDetail)
+    const source = getHistoryOutputSource(metadata)
+    const previewableOutputs = source
+      ? filterPreviewableResults((await source.load()) ?? [])
+      : getPreviewableOutputsFromJobDetail(await getJobDetail(metadata.jobId))
     if (previewableOutputs.length) {
       outputsToDisplay = previewableOutputs
+    } else if (fallbackItems) {
+      return fallbackItems
     }
   }
 

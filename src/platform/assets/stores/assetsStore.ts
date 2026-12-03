@@ -36,7 +36,12 @@ import {
 } from '@/platform/assets/composables/useAssetsQuery'
 import { useJobOutputHistory } from '@/platform/assets/composables/useJobOutputHistory'
 import { getOutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
-import { resolveOutputAssetItems } from '@/platform/assets/adapters/outputAssetResolver'
+import {
+  mapResolvedHistoryAssetItems,
+  resolveOutputAssetItems
+} from '@/platform/assets/adapters/outputAssetResolver'
+import { getHistoryOutputSource } from '@/platform/assets/composables/historyOutputRequests'
+import type { AugmentedResultItem } from '@comfyorg/api-client/results/resultItem'
 import { isCloud } from '@/platform/distribution/types'
 import { useDeploymentPickStore } from '@/platform/workspace/stores/deploymentPickStore'
 import {
@@ -124,6 +129,47 @@ export const useAssetsStore = defineStore('assets', () => {
 
   function useHistoryAssets(): [PagedList<AssetItem>, PagedList<AssetItem>] {
     const history = useJobOutputHistory()
+    if (!isCloud) {
+      const mapped = new WeakMap<
+        AssetItem,
+        {
+          outputs: AugmentedResultItem[]
+          assets: AssetItem[]
+        }
+      >()
+      watch(
+        () => toValue(history.items),
+        (items) => {
+          for (const asset of items) {
+            const metadata = getOutputAssetMetadata(asset.user_metadata)
+            const source = metadata && getHistoryOutputSource(metadata)
+            if (source && !source.outputs.value) void source.load(true)
+          }
+        },
+        { immediate: true }
+      )
+      return [
+        history,
+        new WrappedList(history, (items) =>
+          items.flatMap((asset) => {
+            const metadata = getOutputAssetMetadata(asset.user_metadata)
+            const outputs =
+              metadata && getHistoryOutputSource(metadata)?.outputs.value
+            if (!metadata || !outputs) return [asset]
+            const cached = mapped.get(asset)
+            if (cached?.outputs === outputs) return cached.assets
+            const children = mapResolvedHistoryAssetItems(
+              asset,
+              metadata,
+              outputs
+            )
+            const assets = children.length ? children : [asset]
+            mapped.set(asset, { outputs, assets })
+            return assets
+          })
+        )
+      ]
+    }
     const resolvedAssetsCache = ref<Partial<Record<string, AssetItem[]>>>({})
     watch(
       () => toValue(history.items),
