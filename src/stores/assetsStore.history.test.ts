@@ -65,6 +65,181 @@ describe('assetsStore - resolved history outputs', () => {
     }
   }
 
+  it('resolves a full page with bounded concurrency and reuses it across equivalent snapshots', async () => {
+    let jobs = Array.from({ length: 200 }, (_, index) => job(`page-${index}`))
+    let active = 0
+    let peak = 0
+    vi.mocked(api.getHistory).mockImplementation(async () =>
+      structuredClone(jobs)
+    )
+    vi.mocked(api.getJobDetail).mockImplementation(async (id) => {
+      active++
+      peak = Math.max(peak, active)
+      await Promise.resolve()
+      active--
+      return detail(id)
+    })
+
+    const store = useAssetsStore()
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)).toHaveLength(400)
+    )
+    expect(api.getJobDetail).toHaveBeenCalledTimes(200)
+    expect(peak).toBe(2)
+    const first = toValue(store.outputAssets.items)[0]
+    const firstChild = toValue(store.flatOutputAssets.items)[0]
+
+    for (let refresh = 0; refresh < 12; refresh++) {
+      await store.outputAssets.loadNew()
+    }
+    expect(api.getJobDetail).toHaveBeenCalledTimes(200)
+    expect(toValue(store.outputAssets.items)[0]).toBe(first)
+    expect(toValue(store.flatOutputAssets.items)[0]).toBe(firstChild)
+
+    jobs = [job('new-completion'), ...jobs.slice(0, -1)]
+    await store.outputAssets.loadNew()
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)[0]?.name).toBe(
+        'new-completion-b.png'
+      )
+    )
+    expect(api.getJobDetail).toHaveBeenCalledTimes(201)
+    expect(toValue(store.flatOutputAssets.items)[2]).toBe(firstChild)
+  })
+
+  it('applies timing changes locally and refetches only when output metadata changes', async () => {
+    const original = job('updated')
+    let current = original
+    let details = detail(original.id)
+    vi.mocked(api.getHistory).mockImplementation(async () => [
+      structuredClone(current)
+    ])
+    vi.mocked(api.getJobDetail).mockImplementation(async () =>
+      structuredClone(details)
+    )
+    const store = useAssetsStore()
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)).toHaveLength(2)
+    )
+
+    current = { ...original, execution_end_time: original.create_time + 6000 }
+    await store.outputAssets.loadNew()
+    expect(
+      toValue(store.flatOutputAssets.items)[0]?.user_metadata
+        ?.executionTimeInSeconds
+    ).toBe(6)
+    expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+
+    const preview = {
+      ...original.preview_output!,
+      filename: 'changed-a.png',
+      subfolder: 'new-folder'
+    }
+    current = { ...current, preview_output: preview }
+    details = {
+      ...details,
+      outputs: {
+        '1': { images: [preview, { ...preview, filename: 'changed-b.png' }] }
+      }
+    }
+    await store.outputAssets.loadNew()
+    await vi.waitFor(() =>
+      expect(
+        toValue(store.flatOutputAssets.items).map(({ name }) => name)
+      ).toEqual(['changed-b.png', 'changed-a.png'])
+    )
+    expect(api.getJobDetail).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries incomplete descriptors after refresh without resending the complete job', async () => {
+    vi.mocked(api.getHistory).mockImplementation(async () => [
+      job('partial'),
+      job('complete')
+    ])
+    vi.mocked(api.getJobDetail).mockImplementation(async (id) => {
+      if (
+        id === 'partial' &&
+        vi.mocked(api.getJobDetail).mock.calls.filter(([jobId]) => jobId === id)
+          .length === 1
+      ) {
+        return {
+          ...detail(id),
+          outputs: { '1': { images: [job(id).preview_output!] } }
+        }
+      }
+      return detail(id)
+    })
+    const store = useAssetsStore()
+    await vi.waitFor(() =>
+      expect(
+        toValue(store.flatOutputAssets.items).map(({ name }) => name)
+      ).toEqual(['partial-a.png', 'complete-b.png', 'complete-a.png'])
+    )
+    await store.outputAssets.loadNew()
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)).toHaveLength(4)
+    )
+    expect(api.getJobDetail).toHaveBeenCalledTimes(3)
+  })
+
+  it('aborts removed jobs and ignores a late completion after the same ID returns', async () => {
+    const first = Promise.withResolvers<JobDetail>()
+    let current: JobListItem[] = [job('returning')]
+    vi.mocked(api.getHistory).mockImplementation(async () => current)
+    vi.mocked(api.getJobDetail)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(detail('returning'))
+    const store = useAssetsStore()
+    await vi.waitFor(() => expect(api.getJobDetail).toHaveBeenCalledTimes(1))
+    void store.outputAssets.loadNew()
+    await store.outputAssets.loadNew()
+    expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+
+    current = []
+    await store.outputAssets.invalidate()
+    expect(vi.mocked(api.getJobDetail).mock.calls[0]?.[1]?.aborted).toBe(true)
+    expect(toValue(store.flatOutputAssets.items)).toEqual([])
+
+    current = [job('returning')]
+    await store.outputAssets.loadNew()
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)).toHaveLength(2)
+    )
+
+    first.resolve({
+      ...detail('returning'),
+      outputs: { '1': { images: [{ filename: 'stale.png' }] } }
+    })
+    await first.promise
+    await nextTick()
+    expect(
+      toValue(store.flatOutputAssets.items).map(({ name }) => name)
+    ).toEqual(['returning-b.png', 'returning-a.png'])
+  })
+
+  it('preserves the loaded local history window through pagination, refresh and deletion', async () => {
+    let jobs = Array.from({ length: 205 }, (_, i) => job(`paged-${i}`))
+    vi.mocked(api.getHistory).mockImplementation(
+      async (limit = 200, { offset = 0 } = {}) =>
+        structuredClone(jobs.slice(offset, offset + limit))
+    )
+    vi.mocked(api.getJobDetail).mockImplementation(async (id) => detail(id))
+    const store = useAssetsStore()
+    await vi.waitFor(() =>
+      expect(toValue(store.outputAssets.items)).toHaveLength(200)
+    )
+    expect(await store.outputAssets.loadMore()).toBe(true)
+    await vi.waitFor(() =>
+      expect(toValue(store.flatOutputAssets.items)).toHaveLength(410)
+    )
+
+    jobs = jobs.filter(({ id }) => id !== 'paged-2')
+    await store.outputAssets.invalidate()
+    expect(toValue(store.outputAssets.items)).toHaveLength(204)
+    expect(toValue(store.flatOutputAssets.items)).toHaveLength(408)
+    expect(api.getJobDetail).toHaveBeenCalledTimes(205)
+  })
+
   it('retains resolved children through a failed refresh and replaces them on recovery', async () => {
     vi.mocked(api.getHistory)
       .mockResolvedValueOnce([job('retained')])
