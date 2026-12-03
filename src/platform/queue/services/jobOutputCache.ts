@@ -143,6 +143,11 @@ export async function getJobDetail(
  * one means a page failed mid-pagination. Caching either would pin an
  * under-resolved set until LRU eviction, long after the endpoint recovered.
  */
+/** Whether a complete, non-empty asset list for the job is cached. */
+export function hasCompleteJobAssets(jobId: string): boolean {
+  return jobAssetsCache.has(jobId)
+}
+
 export async function getJobAssets(jobId: string): Promise<JobOutputAsset[]> {
   const cached = jobAssetsCache.get(jobId)
   if (cached) return cached

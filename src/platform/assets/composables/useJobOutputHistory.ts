@@ -1,7 +1,7 @@
 import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
 import { reportError } from '@comfyorg/telemetry/reportError'
 import { createSharedComposable, useEventListener } from '@vueuse/core'
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 
 import { mapTaskOutputToAssetItem } from '@/platform/assets/adapters/outputAssetMappers'
 import type { AssetItem } from '@comfyorg/assets-core/schema'
@@ -9,70 +9,236 @@ import { api } from '@/scripts/api'
 import { TaskItemImpl } from '@comfyorg/api-client/jobs/taskItem'
 import type { PagedList } from '@/utils/pagedList'
 
-function mapHistoryToAssets(historyItems: JobListItem[]): AssetItem[] {
-  const assetItems: AssetItem[] = []
+import {
+  associateHistoryOutputs,
+  createHistoryOutputRequests,
+  getHistoryOutputSource
+} from './historyOutputRequests'
+import type { HistoryOutputSource } from './historyOutputRequests'
+import { useTeamWorkspaceStore } from '@/platform/workspace/stores/teamWorkspaceStore'
+import { isCloud } from '@/platform/distribution/types'
+import type { OutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
 
-  for (const job of historyItems) {
-    if (job.status !== 'completed' || !job.preview_output) continue
+type HistoryEntry = {
+  job: JobListItem
+  asset: AssetItem
+  outputs: HistoryOutputSource
+}
 
-    const task = new TaskItemImpl(job)
-    if (!task.previewOutput) continue
+const previewFields = [
+  'nodeId',
+  'filename',
+  'subfolder',
+  'type',
+  'mediaType',
+  'display_name',
+  'content',
+  'truncated',
+  'format',
+  'frame_rate',
+  'assetId',
+  'hash',
+  'url',
+  'previewUrl',
+  'preview_id',
+  'id',
+  'mediaTypeIsResolved',
+  'filenameIsDisplayName'
+] as const
 
-    const assetItem = mapTaskOutputToAssetItem(task, task.previewOutput)
-    assetItem.user_metadata = {
-      ...assetItem.user_metadata,
-      outputCount:
-        task.previewableOutputsCount ??
-        task.outputsCount ??
-        task.previewableOutputs.length,
-      allOutputs: task.previewableOutputs
-    }
-    assetItems.push(assetItem)
-  }
-
-  return assetItems.sort(
-    (a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+function sameOutputs(a: JobListItem, b: JobListItem) {
+  return (
+    a.create_time === b.create_time &&
+    a.output_revision === b.output_revision &&
+    a.previewable_outputs_count === b.previewable_outputs_count &&
+    (a.previewable_outputs_count != null ||
+      a.outputs_count === b.outputs_count) &&
+    previewFields.every((key) =>
+      Object.is(a.preview_output?.[key], b.preview_output?.[key])
+    )
   )
+}
+
+function getHistoryOutputObserver(metadata: OutputAssetMetadata) {
+  return getHistoryOutputSource(metadata)?.observe
 }
 
 const BATCH_SIZE = 200
 const MAX_HISTORY_ITEMS = 1000
+// Raw rows include jobs without previews, so they are capped separately.
+const MAX_LOADED_JOBS = 2 * MAX_HISTORY_ITEMS
 
 export const useJobOutputHistory = createSharedComposable(
-  (): PagedList<AssetItem> => {
+  (): PagedList<AssetItem> & {
+    getOutputObserver: typeof getHistoryOutputObserver
+  } => {
     const historyOffset = ref(0)
     const hasMoreHistory = ref(true)
     const isLoadingMore = ref(false)
-    const historyAssets = ref<AssetItem[]>([])
+    const historyAssets = shallowRef<AssetItem[]>([])
+    const entries = new Map<string, HistoryEntry>()
+    const createOutputs = createHistoryOutputRequests()
+    let generation = 0
+    let disposed = false
+    let loadedJobIds: string[] = []
+
+    function createHistoryEntry(
+      job: JobListItem,
+      previous: HistoryEntry | undefined,
+      retainedOutputs: HistoryOutputSource | undefined
+    ): HistoryEntry | undefined {
+      const task = new TaskItemImpl(job)
+      if (!task.previewOutput) return undefined
+
+      const preview = [...task.previewableOutputs]
+      const outputCount =
+        task.previewableOutputsCount ?? task.outputsCount ?? preview.length
+      const asset = mapTaskOutputToAssetItem(task, task.previewOutput)
+      const metadata: OutputAssetMetadata = {
+        ...asset.user_metadata,
+        outputCount,
+        allOutputs: preview
+      }
+      asset.user_metadata = metadata
+
+      if (!task.executionStartTimestamp && previous) {
+        asset.created_at = previous.asset.created_at
+        asset.updated_at = previous.asset.updated_at
+      }
+
+      const outputs =
+        retainedOutputs ?? createOutputSource(job, preview, outputCount)
+      associateHistoryOutputs(metadata, outputs)
+      return { job, asset, outputs }
+    }
+
+    function createOutputSource(
+      job: JobListItem,
+      preview: TaskItemImpl['previewableOutputs'],
+      outputCount: number
+    ) {
+      return createOutputs(
+        job.id,
+        preview,
+        outputCount > preview.length || job.preview_output?.truncated === true,
+        typeof job.output_revision === 'string'
+          ? job.output_revision
+          : undefined
+      )
+    }
+
+    function reconcileHistoryEntry(job: JobListItem) {
+      if (job.status !== 'completed' || !job.preview_output) return undefined
+      const previous = entries.get(job.id)
+      if (!previous || !sameOutputs(previous.job, job)) {
+        return createHistoryEntry(job, previous, undefined)
+      }
+      if (
+        previous.job.execution_start_time === job.execution_start_time &&
+        previous.job.execution_end_time === job.execution_end_time
+      ) {
+        return previous
+      }
+      return createHistoryEntry(job, previous, previous.outputs)
+    }
+
+    function applyHistory(jobs: JobListItem[]) {
+      const current = new Map<string, HistoryEntry>()
+      for (const job of jobs) {
+        const entry = reconcileHistoryEntry(job)
+        if (entry) current.set(job.id, entry)
+      }
+
+      const visible = [...current.values()]
+        .sort(
+          (a, b) =>
+            Date.parse(b.asset.created_at) - Date.parse(a.asset.created_at)
+        )
+        .slice(0, MAX_HISTORY_ITEMS)
+      const next = new Map(visible.map((entry) => [entry.job.id, entry]))
+      for (const [id, entry] of entries) {
+        if (entry.outputs !== next.get(id)?.outputs) entry.outputs.dispose()
+      }
+      entries.clear()
+      for (const entry of visible) {
+        entries.set(entry.job.id, entry)
+        entry.outputs.retryRequested()
+      }
+      const previousAssets = historyAssets.value
+      if (
+        previousAssets.length !== visible.length ||
+        visible.some(({ asset }, index) => asset !== previousAssets[index])
+      ) {
+        historyAssets.value = visible.map(({ asset }) => asset)
+      }
+    }
+
+    function mergeLatestPageIds(pageIds: string[]) {
+      const lastId = pageIds.at(-1)
+      if (isCloud || pageIds.length < BATCH_SIZE || !lastId) return pageIds
+      const boundary = loadedJobIds.indexOf(lastId)
+      if (boundary < 0) return pageIds
+      return [...pageIds, ...loadedJobIds.slice(boundary + 1)]
+    }
 
     const fetchHistoryAssets = async (
-      loadMore = false
-    ): Promise<AssetItem[]> => {
+      loadMore: boolean,
+      refreshWindow = false
+    ): Promise<boolean> => {
+      if (disposed) return false
+      const requestGeneration = generation
       const offset = loadMore ? historyOffset.value : 0
-      const history = await api.getHistory(BATCH_SIZE, {
+      const limit =
+        refreshWindow && !isCloud
+          ? Math.min(Math.max(historyOffset.value, BATCH_SIZE), MAX_LOADED_JOBS)
+          : BATCH_SIZE
+      const history = await api.getHistory(limit, {
         offset,
         throwOnError: true
       })
-      const newAssets = mapHistoryToAssets(history)
-      const items = loadMore ? [...historyAssets.value] : []
-      const loadedIds = new Set(items.map(({ id }) => id))
+      if (requestGeneration !== generation) return false
 
-      for (const asset of newAssets) {
-        if (loadedIds.has(asset.id)) continue
-        loadedIds.add(asset.id)
+      applyHistoryPage(history, offset, limit, loadMore, refreshWindow)
+      return true
+    }
 
-        const assetTime = new Date(asset.created_at).getTime()
-        const insertIndex = items.findIndex(
-          (item) => new Date(item.created_at).getTime() < assetTime
+    function applyHistoryPage(
+      page: JobListItem[],
+      offset: number,
+      limit: number,
+      loadMore: boolean,
+      refreshWindow: boolean
+    ) {
+      const currentJobs = new Map(page.map((job) => [job.id, job]))
+      const pageIds = [...currentJobs.keys()]
+      const windowIds = loadMore
+        ? [...loadedJobIds, ...pageIds]
+        : refreshWindow
+          ? pageIds
+          : mergeLatestPageIds(pageIds)
+      // A refresh keeps the loaded depth; only pagination may deepen it.
+      const depth = loadMore
+        ? MAX_LOADED_JOBS
+        : Math.max(loadedJobIds.length, pageIds.length)
+      const mergedIds = [...new Set(windowIds)]
+      loadedJobIds = mergedIds.slice(0, Math.min(depth, MAX_LOADED_JOBS))
+      const droppedOlderRows = mergedIds.length > loadedJobIds.length
+      const keptOlderRows = !loadMore && loadedJobIds.length > pageIds.length
+      const hasOlderPages =
+        droppedOlderRows ||
+        (keptOlderRows ? hasMoreHistory.value : page.length === limit)
+      historyOffset.value = loadMore
+        ? offset + page.length
+        : loadedJobIds.length
+      applyHistory(
+        loadedJobIds.flatMap(
+          (id) => currentJobs.get(id) ?? entries.get(id)?.job ?? []
         )
-        if (insertIndex === -1) items.push(asset)
-        else items.splice(insertIndex, 0, asset)
-      }
-
-      historyOffset.value = offset + BATCH_SIZE
-      hasMoreHistory.value = history.length === BATCH_SIZE
-      return items.slice(0, MAX_HISTORY_ITEMS)
+      )
+      hasMoreHistory.value =
+        hasOlderPages &&
+        historyAssets.value.length < MAX_HISTORY_ITEMS &&
+        loadedJobIds.length < MAX_LOADED_JOBS
     }
 
     const historyLoading = ref(false)
@@ -80,16 +246,22 @@ export const useJobOutputHistory = createSharedComposable(
     let refreshPromise: Promise<void> | undefined
     let loadMorePromise: Promise<boolean> | undefined
     let refreshRequest = 0
+    let refreshWindowRequested = false
 
     const doUpdateHistory = async () => {
+      if (disposed) return
+      const requestGeneration = generation
       historyLoading.value = true
       try {
         let refreshedRequest: number
         do {
           refreshedRequest = refreshRequest
+          const refreshWindow = refreshWindowRequested
+          refreshWindowRequested = false
           try {
-            historyAssets.value = await fetchHistoryAssets(false)
+            if (!(await fetchHistoryAssets(false, refreshWindow))) break
           } catch (err) {
+            if (requestGeneration !== generation) break
             reportError(err, {
               errorType: 'failure_loading_job_history',
               surface: 'assets'
@@ -97,11 +269,12 @@ export const useJobOutputHistory = createSharedComposable(
           }
         } while (refreshedRequest !== refreshRequest)
       } finally {
-        historyLoading.value = false
+        if (requestGeneration === generation) historyLoading.value = false
       }
     }
 
-    const updateHistory = () => {
+    const updateHistory = (refreshWindow = false) => {
+      refreshWindowRequested ||= refreshWindow
       refreshRequest++
       if (!refreshPromise) {
         refreshPromise = historyQueue.then(doUpdateHistory).finally(() => {
@@ -113,18 +286,20 @@ export const useJobOutputHistory = createSharedComposable(
     }
 
     const doLoadMoreHistory = async () => {
+      if (disposed) return false
+      const requestGeneration = generation
       isLoadingMore.value = true
       try {
-        historyAssets.value = await fetchHistoryAssets(true)
-        return true
+        return await fetchHistoryAssets(true)
       } catch (err) {
+        if (requestGeneration !== generation) return false
         reportError(err, {
           errorType: 'failure_loading_job_history',
           surface: 'assets'
         })
         return false
       } finally {
-        isLoadingMore.value = false
+        if (requestGeneration === generation) isLoadingMore.value = false
       }
     }
 
@@ -141,15 +316,43 @@ export const useJobOutputHistory = createSharedComposable(
       return loadMorePromise
     }
 
+    function clearEntries() {
+      generation++
+      for (const entry of entries.values()) entry.outputs.dispose()
+      entries.clear()
+      loadedJobIds = []
+    }
+
+    onScopeDispose(() => {
+      disposed = true
+      clearEntries()
+    })
+    const workspaceStore = useTeamWorkspaceStore()
+    watch(
+      () => workspaceStore.activeWorkspaceId,
+      () => {
+        clearEntries()
+        historyAssets.value = []
+        historyOffset.value = 0
+        hasMoreHistory.value = true
+        historyLoading.value = false
+        isLoadingMore.value = false
+        const pending = historyQueue
+        void pending.then(() => updateHistory())
+      },
+      { flush: 'sync' }
+    )
+
     const outputAssets = {
+      getOutputObserver: getHistoryOutputObserver,
       hasMore: hasMoreHistory,
-      invalidate: updateHistory,
+      invalidate: () => updateHistory(true),
       isLoading: computed(() => historyLoading.value || isLoadingMore.value),
       items: historyAssets,
       loadMore: loadMoreHistory,
-      loadNew: updateHistory
+      loadNew: () => updateHistory()
     }
-    useEventListener(api, 'execution_success', updateHistory)
+    useEventListener(api, 'execution_success', () => updateHistory())
     void loadMoreHistory()
     return outputAssets
   }
