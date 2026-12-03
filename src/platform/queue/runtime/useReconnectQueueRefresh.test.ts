@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
+import { fromPartial } from '@total-typescript/shoehorn'
+import type { ComfyWorkflow } from '@/platform/workflow/management/stores/comfyWorkflow'
 
 import { useReconnectQueueRefresh } from '@/platform/queue/runtime/useReconnectQueueRefresh'
+import { JobNotFoundError } from '@comfyorg/api-client/jobs/fetchJobs'
 import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
 import { api } from '@/scripts/api'
 import { useExecutionStore } from '@/stores/executionStore'
+import { useJobPreviewStore } from '@/stores/jobPreviewStore'
+import { useSettingStore } from '@/platform/settings/settingStore'
+import {
+  createSharedObjectUrl,
+  releaseSharedObjectUrl
+} from '@/utils/objectUrlUtil'
 import { useQueueStore } from '@/platform/queue/stores/queueStore'
 
 function makeJob(id: string, status: JobListItem['status']): JobListItem {
@@ -15,6 +25,16 @@ function makeJob(id: string, status: JobListItem['status']): JobListItem {
     last_state_update: 0,
     priority: 0
   }
+}
+
+function createDeferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((resolveFn, rejectFn) => {
+    resolve = resolveFn
+    reject = rejectFn
+  })
+  return { promise, resolve, reject }
 }
 
 vi.mock(import('@/scripts/api'))
@@ -30,6 +50,199 @@ describe('useReconnectQueueRefresh', () => {
   afterEach(() => {
     useExecutionStore().unbindExecutionEvents()
   })
+
+  it.for(['cancel', 'clear', 'external'])(
+    'releases repeated pending removals confirmed after %s',
+    async (operation) => {
+      const execution = useExecutionStore()
+      const queue = useQueueStore()
+      const scope = effectScope()
+      scope.run(() => useReconnectQueueRefresh({ observeQueue: true }))
+      try {
+        vi.mocked(api.getJobDetail).mockRejectedValue(new JobNotFoundError())
+        vi.mocked(api.cancelJob).mockResolvedValue(undefined)
+        vi.mocked(api.clearItems).mockResolvedValue(undefined)
+        for (let i = 0; i < 3; i++) {
+          const id = `removed-${i}`
+          execution.storeJob({
+            id,
+            nodes: ['1'],
+            promptOutput: { '1': { inputs: {}, class_type: 'TestNode' } },
+            workflow: fromPartial<ComfyWorkflow>({
+              path: '/workflows/pending.json',
+              activeState: { id: 'wf-1' }
+            }),
+            mode: 'graph'
+          })
+          vi.mocked(api.getQueue).mockResolvedValueOnce({
+            Running: [],
+            Pending: [makeJob(id, 'pending')],
+            complete: true
+          })
+          await queue.update()
+
+          vi.mocked(api.getQueue).mockResolvedValue({
+            Running: [],
+            Pending: [],
+            complete: true
+          })
+          if (operation === 'cancel') await api.cancelJob(id)
+          if (operation === 'clear') await queue.clear(['queue'])
+          else await queue.update()
+
+          await vi.waitFor(() =>
+            expect(execution.queuedJobs[id]).toBeUndefined()
+          )
+          expect(execution.jobIdToWorkflowId.has(id)).toBe(false)
+        }
+      } finally {
+        scope.stop()
+      }
+    }
+  )
+
+  it('serializes queue observation with reconnect recovery', async () => {
+    const execution = useExecutionStore()
+    const queue = useQueueStore()
+    const scope = effectScope()
+    const refresh = scope.run(() =>
+      useReconnectQueueRefresh({ observeQueue: true })
+    )!
+    try {
+      execution.queuedJobs['observed'] = { nodes: {} }
+      const result = createDeferred<JobListItem>()
+      vi.mocked(api.getQueue).mockResolvedValue({
+        Running: [],
+        Pending: [],
+        complete: true
+      })
+      vi.mocked(api.getJobDetail).mockReturnValueOnce(result.promise)
+      await queue.update()
+      await vi.waitFor(() => expect(api.getJobDetail).toHaveBeenCalledTimes(1))
+      const recovery = refresh()
+      expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+      result.resolve(makeJob('observed', 'completed'))
+      await recovery
+      expect(api.getJobDetail).toHaveBeenCalledTimes(1)
+      expect(execution.queuedJobs['observed']).toBeUndefined()
+    } finally {
+      scope.stop()
+    }
+  })
+
+  it('aborts an observed detail request on scope disposal', async () => {
+    const execution = useExecutionStore()
+    const queue = useQueueStore()
+    const scope = effectScope()
+    scope.run(() => useReconnectQueueRefresh({ observeQueue: true }))
+    let signal: AbortSignal | undefined
+    try {
+      execution.queuedJobs['observed'] = { nodes: {} }
+      vi.mocked(api.getQueue).mockResolvedValue({
+        Running: [],
+        Pending: [],
+        complete: true
+      })
+      vi.mocked(api.getJobDetail).mockImplementation((_id, requestSignal) => {
+        signal = requestSignal
+        return new Promise((resolve) =>
+          requestSignal?.addEventListener('abort', () => resolve(undefined), {
+            once: true
+          })
+        )
+      })
+      await queue.update()
+      await vi.waitFor(() => expect(signal).toBeDefined())
+      scope.stop()
+      expect(signal?.aborted).toBe(true)
+      expect(execution.queuedJobs['observed']).toBeDefined()
+    } finally {
+      scope.stop()
+    }
+  })
+
+  it('keeps ownership when a pending cancellation check races execution start', async () => {
+    vi.useFakeTimers()
+    const execution = useExecutionStore()
+    const queue = useQueueStore()
+    const scope = effectScope()
+    scope.run(() => useReconnectQueueRefresh({ observeQueue: true }))
+    try {
+      const lookup = createDeferred<never>()
+      execution.queuedJobs['racing'] = { nodes: {} }
+      execution.registerJobWorkflowIdMapping('racing', 'wf-1')
+      vi.mocked(api.getQueue).mockResolvedValue({
+        Running: [],
+        Pending: [],
+        complete: true
+      })
+      vi.mocked(api.getJobDetail).mockReturnValue(lookup.promise)
+      vi.mocked(api.fetchApi).mockResolvedValue(
+        Response.json({ queue_running: [] })
+      )
+      await queue.update()
+      await vi.waitFor(() => expect(api.getJobDetail).toHaveBeenCalled())
+
+      api.dispatchCustomEvent('execution_start', {
+        prompt_id: 'racing',
+        timestamp: 0
+      })
+      lookup.reject(new JobNotFoundError())
+      await lookup.promise.catch(() => undefined)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(execution.activeJobId).toBe('racing')
+      expect(execution.jobIdToWorkflowId.has('racing')).toBe(true)
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
+  })
+
+  it.for(['missed completion', 'confirmed removal with only a preview'])(
+    'releases its active Blob URL after %s',
+    async (outcome) => {
+      const execution = useExecutionStore()
+      const previews = useJobPreviewStore()
+      useSettingStore().settingValues['Comfy.Execution.PreviewMethod'] =
+        'latent2rgb'
+      const create = vi.fn(() => 'blob:missed-terminal')
+      const revoke = vi.fn()
+      vi.stubGlobal(
+        'URL',
+        Object.assign(class extends URL {}, {
+          createObjectURL: create,
+          revokeObjectURL: revoke
+        })
+      )
+      try {
+        const url = createSharedObjectUrl(new Blob(['preview']))
+        if (outcome === 'missed completion') {
+          execution.queuedJobs['finished'] = { nodes: {} }
+          api.dispatchCustomEvent('execution_start', {
+            prompt_id: 'finished',
+            timestamp: 0
+          })
+          vi.mocked(api.getJobDetail).mockResolvedValue(
+            makeJob('finished', 'completed')
+          )
+        } else {
+          vi.mocked(api.getJobDetail).mockRejectedValue(new JobNotFoundError())
+        }
+        previews.setPreviewUrl('finished', url)
+        releaseSharedObjectUrl(url)
+
+        expect(revoke).not.toHaveBeenCalled()
+        await useReconnectQueueRefresh()()
+
+        expect(execution.activeJobId).toBeNull()
+        expect(previews.nodePreviewsByPromptId['finished']).toBeUndefined()
+        expect(revoke).toHaveBeenCalledExactlyOnceWith(url)
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
+  )
 
   it('forwards running+pending job ids to clearActiveJobIfStale', async () => {
     vi.mocked(api.getQueue).mockResolvedValue({
@@ -125,7 +338,8 @@ describe('useReconnectQueueRefresh', () => {
 
       expect(api.getJobDetail).toHaveBeenCalledWith(
         'job-1',
-        expect.any(AbortSignal)
+        expect.any(AbortSignal),
+        { reportMissing: true }
       )
       expect(replayedExecutionFrames()).toEqual([
         [
@@ -781,52 +995,37 @@ describe('useReconnectQueueRefresh', () => {
         ])
       })
 
-      it.for([
-        {
-          name: 'a queued run',
-          follow: (jobId: string) => {
-            useExecutionStore().queuedJobs[jobId] = { nodes: {} }
-          },
-          expectedActiveJobId: null
-        },
-        {
-          name: 'the active run the server lists nowhere',
-          follow: followRun,
-          expectedActiveJobId: 'job-0'
-        },
-        {
-          name: 'the active run history still lists',
-          follow: (jobId: string) => {
-            followRun(jobId)
-            vi.mocked(api.getHistory).mockResolvedValue([
-              { ...makeJob(jobId, 'completed'), outputs_count: 3 }
-            ])
-          },
-          expectedActiveJobId: 'job-0'
-        }
-      ])(
-        'stops following $name only after it stays unreadable across three reconnects',
-        async ({ follow, expectedActiveJobId }) => {
-          const executionStore = useExecutionStore()
-          follow('job-0')
-          const refresh = useReconnectQueueRefresh()
+      it('keeps a run across repeated inconclusive reconnects', async () => {
+        followRun('job-0')
+        const refresh = useReconnectQueueRefresh()
 
-          const first = refresh()
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const refreshed = refresh()
           await vi.runAllTimersAsync()
-          await first
-          const second = refresh()
-          await vi.runAllTimersAsync()
-          await second
-          expect(Object.keys(executionStore.queuedJobs)).toEqual(['job-0'])
-          expect(executionStore.activeJobId).toBe(expectedActiveJobId)
-
-          const third = refresh()
-          await vi.runAllTimersAsync()
-          await third
-          expect(executionStore.queuedJobs).toEqual({})
-          expect(executionStore.activeJobId).toBeNull()
+          await refreshed
         }
-      )
+
+        const execution = useExecutionStore()
+        expect(Object.keys(execution.queuedJobs)).toEqual(['job-0'])
+        expect(execution.activeJobId).toBe('job-0')
+      })
+
+      it('releases a completed run when history confirms completion and details are unavailable', async () => {
+        followRun('job-0')
+        vi.mocked(api.getHistory).mockResolvedValue([
+          { ...makeJob('job-0', 'completed'), outputs_count: 3 }
+        ])
+        const refresh = useReconnectQueueRefresh()
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const refreshed = refresh()
+          await vi.runAllTimersAsync()
+          await refreshed
+        }
+
+        const execution = useExecutionStore()
+        expect(execution.queuedJobs).toEqual({})
+        expect(execution.activeJobId).toBeNull()
+      })
     })
   })
 })

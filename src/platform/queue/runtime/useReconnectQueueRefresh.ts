@@ -1,7 +1,9 @@
 import { tryNormalizeNodeExecutionId } from '@comfyorg/graph-model/nodeIdentification'
 import { Semaphore, delay, partition, withTimeout } from 'es-toolkit'
+import { onScopeDispose, watch } from 'vue'
 
 import { t } from '@/i18n'
+import { JobNotFoundError } from '@comfyorg/api-client/jobs/fetchJobs'
 import { zJobExecutionMetaEntry } from '@comfyorg/api-client/jobs/jobTypes'
 import type {
   ExecutionError,
@@ -9,6 +11,7 @@ import type {
 } from '@comfyorg/api-client/jobs/jobTypes'
 import { api } from '@/scripts/api'
 import { useExecutionStore } from '@/stores/executionStore'
+import { useJobPreviewStore } from '@/stores/jobPreviewStore'
 import type { TaskItemImpl } from '@comfyorg/api-client/jobs/taskItem'
 import { useQueueStore } from '@/platform/queue/stores/queueStore'
 
@@ -29,13 +32,14 @@ type JobOutcome =
       timestamp: number
     }
   | { state: 'live' }
+  | { state: 'removed' }
   | { state: 'unknown' }
 
 const LIVE_STATUSES = new Set<JobDetail['status']>(['pending', 'in_progress'])
 const DETAIL_TIMEOUT_MS = 5_000
 const DETAIL_RETRY_DELAY_MS = 1_000
 const DETAIL_CONCURRENCY = 4
-const MAX_UNREADABLE_REFRESHES = 3
+const MAX_COMPLETION_LOOKUPS = 3
 
 function unknownExecutionError(): ExecutionError {
   return {
@@ -57,26 +61,37 @@ function ownDisplayNode(node: string, metaEntry: unknown) {
 /**
  * Returns the handler for the `reconnected` api event.
  */
-export function useReconnectQueueRefresh() {
+export function useReconnectQueueRefresh({ observeQueue = false } = {}) {
   const queueStore = useQueueStore()
   const executionStore = useExecutionStore()
   const detailRequests = new Semaphore(DETAIL_CONCURRENCY)
-  const unreadableRefreshes = new Map<JobId, number>()
+  const incompleteCompletions = new Map<JobId, number>()
   let inFlight: Promise<void> | null = null
   let reconnects = 0
+  let disposed = false
+  type QueueCheck = { followedIds: ReadonlySet<JobId>; activeIds: Set<JobId> }
+  let pendingCheck: QueueCheck | undefined
+  let observing: Promise<void> | undefined
+  const activeRequests = new Set<AbortController>()
 
-  async function fetchDetail(jobId: JobId): Promise<JobDetail | undefined> {
+  async function fetchDetail(
+    jobId: JobId
+  ): Promise<JobDetail | 'removed' | undefined> {
     await detailRequests.acquire()
     const request = new AbortController()
     try {
+      if (disposed) return undefined
+      activeRequests.add(request)
       return await withTimeout(
-        () => api.getJobDetail(jobId, request.signal),
+        () => api.getJobDetail(jobId, request.signal, { reportMissing: true }),
         DETAIL_TIMEOUT_MS
       )
-    } catch {
+    } catch (error) {
       request.abort()
+      if (error instanceof JobNotFoundError) return 'removed'
       return undefined
     } finally {
+      activeRequests.delete(request)
       detailRequests.release()
     }
   }
@@ -142,7 +157,9 @@ export function useReconnectQueueRefresh() {
     jobId: JobId,
     historyTask: TaskItemImpl | undefined
   ): Promise<JobOutcome> {
-    const detail = await fetchDetail(jobId)
+    const result = await fetchDetail(jobId)
+    if (result === 'removed' && !historyTask) return { state: 'removed' }
+    const detail = result === 'removed' ? undefined : result
     const status = detail?.status ?? historyTask?.status
     if (status !== undefined && LIVE_STATUSES.has(status)) {
       return { state: 'live' }
@@ -156,12 +173,15 @@ export function useReconnectQueueRefresh() {
 
   async function jobOutcome(
     jobId: JobId,
-    historyTask: TaskItemImpl | undefined
+    historyTask: TaskItemImpl | undefined,
+    retryUnknown: boolean
   ): Promise<JobOutcome> {
-    const outcome = await readOutcome(jobId, historyTask)
-    if (outcome.state !== 'unknown') return outcome
-    await delay(DETAIL_RETRY_DELAY_MS)
-    return readOutcome(jobId, historyTask)
+    let outcome = await readOutcome(jobId, historyTask)
+    if (outcome.state === 'unknown' && retryUnknown) {
+      await delay(DETAIL_RETRY_DELAY_MS)
+      outcome = await readOutcome(jobId, historyTask)
+    }
+    return outcome
   }
 
   function replayOutputs(
@@ -248,73 +268,142 @@ export function useReconnectQueueRefresh() {
     dispatchError(jobId, outcome.timestamp, error)
   }
 
-  function isFollowed(jobId: JobId) {
-    return (
-      jobId in executionStore.queuedJobs || executionStore.activeJobId === jobId
-    )
-  }
-
   function replayOutcome(jobId: JobId, outcome: JobOutcome) {
-    if (outcome.state !== 'ended' || !isFollowed(jobId)) return
+    if (outcome.state !== 'ended') return
     if (outcome.outputs) {
       replayOutputs(jobId, outcome.outputs, outcome.displayNodes)
     }
     dispatchTerminal(jobId, outcome)
   }
 
-  function giveUpOnUnreadable(jobId: JobId): boolean {
-    const refreshes = (unreadableRefreshes.get(jobId) ?? 0) + 1
-    if (refreshes < MAX_UNREADABLE_REFRESHES) {
-      unreadableRefreshes.set(jobId, refreshes)
-      return false
+  async function reconcileMissingJobs(
+    followedIds: ReadonlySet<JobId>,
+    activeJobIds: Set<JobId>,
+    { retryUnknown }: { retryUnknown: boolean }
+  ) {
+    const followed = executionStore.followedJobIds()
+    const leftQueue = [...followedIds].filter(
+      (jobId) => followed.has(jobId) && !activeJobIds.has(jobId)
+    )
+    const historyByJobId = new Map(
+      queueStore.historyTasks.map((task) => [task.jobId, task])
+    )
+    const outcomes = await Promise.all(
+      leftQueue.map(async (jobId) => {
+        const job = executionStore.queuedJobs[jobId]
+        const startedAt = job?.executionStartedAt
+        const outcome = await jobOutcome(
+          jobId,
+          historyByJobId.get(jobId),
+          retryUnknown
+        )
+        return { jobId, job, startedAt, outcome }
+      })
+    )
+
+    if (disposed) return
+    const stillFollowed = executionStore.followedJobIds()
+    for (const id of incompleteCompletions.keys()) {
+      if (!stillFollowed.has(id)) incompleteCompletions.delete(id)
     }
-    unreadableRefreshes.delete(jobId)
-    return true
+    const removed: JobId[] = []
+    for (const { jobId, job, startedAt, outcome } of outcomes) {
+      if (!stillFollowed.has(jobId)) continue
+      const current = executionStore.queuedJobs[jobId]
+      if (current !== job || queueStore.queueSnapshot?.activeIds.has(jobId)) {
+        activeJobIds.add(jobId)
+        continue
+      }
+      if (outcome.state === 'ended') {
+        incompleteCompletions.delete(jobId)
+        replayOutcome(jobId, outcome)
+      } else if (
+        outcome.state === 'removed' &&
+        current?.executionStartedAt === startedAt
+      ) {
+        incompleteCompletions.delete(jobId)
+        removed.push(jobId)
+      } else {
+        const historyTask = historyByJobId.get(jobId)
+        if (
+          outcome.state === 'unknown' &&
+          historyTask?.status === 'completed'
+        ) {
+          useJobPreviewStore().clearPreview(jobId)
+          const attempts = (incompleteCompletions.get(jobId) ?? 0) + 1
+          if (attempts === MAX_COMPLETION_LOOKUPS) {
+            incompleteCompletions.delete(jobId)
+            replayOutcome(jobId, {
+              state: 'ended',
+              status: 'completed',
+              timestamp: outcomeTimestamp(undefined, historyTask)
+            })
+            continue
+          }
+          incompleteCompletions.set(jobId, attempts)
+        }
+        activeJobIds.add(jobId)
+      }
+    }
+    executionStore.forgetFinishedJobs(removed)
+  }
+
+  async function drainQueueChecks() {
+    if (observing || inFlight || disposed || !pendingCheck) return
+    observing = (async () => {
+      while (pendingCheck && !disposed && !inFlight) {
+        const check = pendingCheck
+        pendingCheck = undefined
+        await reconcileMissingJobs(check.followedIds, check.activeIds, {
+          retryUnknown: false
+        })
+      }
+    })()
+    try {
+      await observing
+    } finally {
+      observing = undefined
+      if (pendingCheck && !disposed && !inFlight) await drainQueueChecks()
+    }
+  }
+
+  if (observeQueue) {
+    onScopeDispose(() => {
+      disposed = true
+      pendingCheck = undefined
+      for (const request of activeRequests) request.abort()
+    })
+
+    watch(
+      () => queueStore.queueSnapshot,
+      async (snapshot, previous) => {
+        if (!snapshot) return
+        // Keep candidates from a coalesced check even if a later truncated
+        // snapshot cannot establish whether those jobs have left the queue.
+        const followedIds = new Set([
+          ...(pendingCheck?.followedIds ?? []),
+          ...[...snapshot.followedIds].filter(
+            (jobId) => snapshot.complete || previous?.activeIds.has(jobId)
+          )
+        ])
+        pendingCheck = { followedIds, activeIds: new Set(snapshot.activeIds) }
+        await drainQueueChecks()
+      }
+    )
   }
 
   async function refresh() {
-    const followedIds = new Set(Object.keys(executionStore.queuedJobs))
-    if (executionStore.activeJobId) {
-      followedIds.add(executionStore.activeJobId)
-    }
-    const followed = [...followedIds]
+    const followed = executionStore.followedJobIds()
     await queueStore.updateFresh()
     const activeJobIds = new Set([
       ...queueStore.runningTasks.map((t) => t.jobId),
       ...queueStore.pendingTasks.map((t) => t.jobId)
     ])
-    const leftQueue = followed.filter((jobId) => !activeJobIds.has(jobId))
-    const historyByJobId = new Map(
-      queueStore.historyTasks.map((task) => [task.jobId, task])
-    )
-    const outcomes = await Promise.all(
-      leftQueue.map((jobId) => jobOutcome(jobId, historyByJobId.get(jobId)))
-    )
-
-    const unreadable: JobId[] = []
-    leftQueue.forEach((jobId, i) => {
-      const outcome = outcomes[i]
-      if (outcome.state === 'live') {
-        activeJobIds.add(jobId)
-        unreadableRefreshes.delete(jobId)
-        return
-      }
-      if (outcome.state === 'unknown') {
-        if (giveUpOnUnreadable(jobId)) unreadable.push(jobId)
-        else activeJobIds.add(jobId)
-        return
-      }
-      unreadableRefreshes.delete(jobId)
-      replayOutcome(jobId, outcome)
-    })
-
+    await reconcileMissingJobs(followed, activeJobIds, { retryUnknown: true })
+    if (disposed) return
     const currentJobId = executionStore.activeJobId
-    if (!currentJobId || followed.includes(currentJobId)) {
+    if (!currentJobId || followed.has(currentJobId)) {
       executionStore.clearActiveJobIfStale(activeJobIds)
-    }
-    executionStore.forgetFinishedJobs(unreadable)
-    for (const jobId of unreadableRefreshes.keys()) {
-      if (!isFollowed(jobId)) unreadableRefreshes.delete(jobId)
     }
   }
 
@@ -323,15 +412,26 @@ export function useReconnectQueueRefresh() {
     do {
       handled = reconnects
       await refresh()
-    } while (handled !== reconnects)
+    } while (!disposed && handled !== reconnects)
   }
 
   return async function refreshOnReconnect() {
+    if (disposed) return
     reconnects += 1
     if (inFlight) return inFlight
-    inFlight = refreshUntilSettled().finally(() => {
+    // Reconnect recovery and ordinary queue reconciliation must not replay
+    // the same terminal outcome concurrently. A fresh snapshot follows the
+    // outstanding check; newer snapshots are coalesced while reconnecting.
+    inFlight = (async () => {
+      if (observing) await observing
+      if (!disposed) await refreshUntilSettled()
+    })().finally(() => {
       inFlight = null
     })
-    return inFlight
+    try {
+      await inFlight
+    } finally {
+      await drainQueueChecks()
+    }
   }
 }
