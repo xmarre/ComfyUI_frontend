@@ -1,0 +1,63 @@
+name: Exact Patcher frontend build
+on:
+  push:
+    branches:
+      - diagnostic/phase2-exact-stack-build-e9ea7e2
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Materialize exact upstream overlay stack
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git init .
+          git remote add origin https://github.com/Comfy-Org/ComfyUI_frontend.git
+          git fetch origin 5b79ed2768361750b940cdaa2ac2c35c1d7bebc0
+          git checkout --detach FETCH_HEAD
+          git config user.name "Build verification"
+          git config user.email "verification@users.noreply.github.com"
+          git fetch origin refs/pull/14897/head
+          test "$(git rev-parse FETCH_HEAD)" = "fe06e2f1f68e9917d6cabe21ae7f9d757fc3eb40"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/10841/head
+          test "$(git rev-parse FETCH_HEAD)" = "6adb266524c0e4cebfb5f2cd4242a51e3c81cd02"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/24637/head
+          test "$(git rev-parse FETCH_HEAD)" = "4c7fc09db77f6ef8b45de16b561d4597fdac9d07"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/24636/head
+          test "$(git rev-parse FETCH_HEAD)" = "397e4b4e68b25b9575cc39bb2d115f6e2fa1dcdf"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/24731/head
+          test "$(git rev-parse FETCH_HEAD)" = "19aba5c044ee61fa21c4e80ab8d180b7b75ecb98"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/24765/head
+          test "$(git rev-parse FETCH_HEAD)" = "8881f8d01bebc27c74c6f2d9937aa2c4c66828fd"
+          git merge --no-edit FETCH_HEAD
+          git fetch origin refs/pull/24766/head
+          test "$(git rev-parse FETCH_HEAD)" = "e9ea7e2e327da08abcb958fcc269667487ffd4f9"
+          git merge --no-edit FETCH_HEAD
+          git submodule update --init --recursive
+          git rev-parse HEAD^{tree}
+      - name: Install toolchain and dependencies
+        uses: ./.github/actions/setup-frontend
+        with:
+          node_cache: 'false'
+      - name: Production build
+        shell: bash
+        run: |
+          set -o pipefail
+          node --version
+          pnpm --version
+          pnpm build 2>&1 | tee build-output.log
+      - name: Preserve build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-output
+          path: build-output.log
+          if-no-files-found: warn

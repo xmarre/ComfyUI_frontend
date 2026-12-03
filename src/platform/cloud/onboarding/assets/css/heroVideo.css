@@ -1,6 +1,0 @@
-.cloud-hero-video::-webkit-media-controls-start-playback-button,
-.cloud-hero-video::-webkit-media-controls-panel {
-  /* stylelint-disable-next-line declaration-no-important */
-  display: none !important;
-  appearance: none;
-}
