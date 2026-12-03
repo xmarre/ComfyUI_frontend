@@ -9,19 +9,24 @@ import type { AugmentedResultItem } from '@comfyorg/api-client/results/resultIte
 import type { SerializedNodeId } from '@comfyorg/graph-model/nodeId'
 
 import { getTotalAssetOutputCount } from '@/platform/assets/utils/outputAssetCountUtil'
-import { resolveOutputAssetItems } from '@/platform/assets/adapters/outputAssetResolver'
+import {
+  resolveOutputAssetItems,
+  resolveOutputAssetResolution
+} from '@/platform/assets/adapters/outputAssetResolver'
 
 const mocks = vi.hoisted(() => ({
   getJobDetail: vi.fn(),
   getPreviewableOutputsFromJobDetail: vi.fn(),
   getJobAssets: vi.fn(),
+  hasCompleteJobAssets: vi.fn(() => true),
   isCloud: false
 }))
 
 vi.mock(import('@/platform/queue/services/jobOutputCache'), () => ({
   getJobDetail: mocks.getJobDetail,
   getPreviewableOutputsFromJobDetail: mocks.getPreviewableOutputsFromJobDetail,
-  getJobAssets: mocks.getJobAssets
+  getJobAssets: mocks.getJobAssets,
+  hasCompleteJobAssets: mocks.hasCompleteJobAssets
 }))
 
 vi.mock(import('@/platform/distribution/types'), () => ({
@@ -505,6 +510,14 @@ describe('resolveOutputAssetItems', () => {
       subfolder: 'sub',
       filename: 'a.png'
     })}`
+
+    it('reports enrichment that has no complete asset list as partial', async () => {
+      mocks.getJobAssets.mockResolvedValue([])
+      mocks.hasCompleteJobAssets.mockReturnValueOnce(false)
+      const result = await resolveOutputAssetResolution(singleOutputMetadata)
+      expect(result.complete).toBe(false)
+      expect(result.items.map(({ id }) => id)).toEqual([singleOutputId])
+    })
 
     it('overlays real asset id and preview matched by filename', async () => {
       mocks.getJobAssets.mockResolvedValue([
