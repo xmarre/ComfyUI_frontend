@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { isEqual } from 'es-toolkit'
 import { computed, ref, shallowRef, toValue } from 'vue'
+import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
 import { TaskItemImpl } from '@comfyorg/api-client/jobs/taskItem'
 import type { StatusWsMessageStatus } from '@comfyorg/api-client/executionTypes'
 import { api } from '@/scripts/api'
@@ -9,11 +10,32 @@ import { useJobModelDownloadStore } from '@/platform/queue/stores/jobModelDownlo
 import { useSettingStore } from '@/platform/settings/settingStore'
 import { reportError } from '@comfyorg/telemetry/reportError'
 import { useFeatureFlags } from '@/composables/useFeatureFlags'
+
+function reconcileTaskItems(
+  current: TaskItemImpl[],
+  jobs: readonly JobListItem[]
+): TaskItemImpl[] {
+  const currentById = new Map(current.map((task) => [task.jobId, task]))
+  const next = jobs.map((job) => {
+    const task = currentById.get(job.id)
+    return task && isEqual(task.job, job) ? task : new TaskItemImpl(job)
+  })
+  return next.length === current.length &&
+    next.every((task, index) => task === current[index])
+    ? current
+    : next
+}
+
 export const useQueueStore = defineStore('queue', () => {
   const runningTasks = shallowRef<TaskItemImpl[]>([])
   const pendingTasks = shallowRef<TaskItemImpl[]>([])
   const heldTasks = shallowRef<TaskItemImpl[]>([])
   const historyTasks = shallowRef<TaskItemImpl[]>([])
+  const queueSnapshot = shallowRef<{
+    activeIds: ReadonlySet<string>
+    followedIds: ReadonlySet<string>
+    complete: boolean
+  }>()
   const hasFetchedHistorySnapshot = ref(false)
   const maxHistoryItems = ref(64)
   const isLoading = ref(false)
@@ -88,19 +110,28 @@ export const useQueueStore = defineStore('queue', () => {
     updateState.inFlight = true
     updateState.dirty = false
     isLoading.value = true
+    const executionStore = useExecutionStore()
+    const followedIds = executionStore.followedJobIds()
     try {
       const includeHeld = flags.workspaceBudgetsHardCapsEnabled
       if (includeHeld) void refreshHeldTasks()
       const [queueResult, historyResult] = await Promise.allSettled([
-        api.getQueue({ throwOnError: true }),
+        api.getQueue({ throwOnError: true, includeCompleteness: true }),
         api.getHistory(maxHistoryItems.value, { throwOnError: true })
       ])
+
       if (queueResult.status === 'fulfilled') {
         const queue = queueResult.value
-        runningTasks.value = queue.Running.map((job) => new TaskItemImpl(job))
-        pendingTasks.value = queue.Pending.map((job) => new TaskItemImpl(job))
+        runningTasks.value = reconcileTaskItems(
+          runningTasks.value,
+          queue.Running
+        )
+        pendingTasks.value = reconcileTaskItems(
+          pendingTasks.value,
+          queue.Pending
+        )
+
         const appearedTasks = [...pendingTasks.value, ...runningTasks.value]
-        const executionStore = useExecutionStore()
         appearedTasks.forEach((task) => {
           const jobIdString = task.jobId
           const workflowId = task.workflowId
@@ -113,41 +144,31 @@ export const useQueueStore = defineStore('queue', () => {
           ...queue.Pending.map((j) => j.id)
         ])
         executionStore.recordJobIdsAtLoad(activeJobIds)
-        executionStore.reconcileInitializingJobs(activeJobIds)
-        useJobModelDownloadStore().reconcileActiveJobs(activeJobIds)
+        if (queue.complete === true) {
+          executionStore.pruneInactiveJobWorkflowIds(activeJobIds)
+        }
+        if (queue.complete !== false) {
+          executionStore.reconcileInitializingJobs(activeJobIds)
+          useJobModelDownloadStore().reconcileActiveJobs(activeJobIds)
+        }
+        queueSnapshot.value = {
+          activeIds: activeJobIds,
+          followedIds,
+          complete: queue.complete === true
+        }
       } else {
         console.error('Failed to fetch queue:', queueResult.reason)
       }
+
       if (historyResult.status === 'fulfilled') {
-        const history = historyResult.value
-        const currentHistory = toValue(historyTasks)
-        const sortedHistory = [...history]
+        const sortedHistory = [...historyResult.value]
           .sort((a, b) => b.create_time - a.create_time)
           .slice(0, toValue(maxHistoryItems))
-        const existingByJobId = new Map(
-          currentHistory.map((impl) => [impl.jobId, impl])
+
+        historyTasks.value = reconcileTaskItems(
+          historyTasks.value,
+          sortedHistory
         )
-        const nextHistoryTasks = sortedHistory.map((job) => {
-          const existing = existingByJobId.get(job.id)
-          if (!existing) return new TaskItemImpl(job)
-          if (
-            existing.outputsCount !== (job.outputs_count ?? undefined) ||
-            existing.previewableOutputsCount !==
-              (job.previewable_outputs_count ?? undefined) ||
-            !isEqual(existing.job.deployment, job.deployment)
-          ) {
-            return new TaskItemImpl(job)
-          }
-          return existing
-        })
-        const isHistoryUnchanged =
-          nextHistoryTasks.length === currentHistory.length &&
-          nextHistoryTasks.every(
-            (task, index) => task === currentHistory[index]
-          )
-        if (!isHistoryUnchanged) {
-          historyTasks.value = nextHistoryTasks
-        }
         hasFetchedHistorySnapshot.value = true
       } else {
         console.error('Failed to fetch history:', historyResult.reason)
@@ -199,6 +220,7 @@ export const useQueueStore = defineStore('queue', () => {
     pendingTasks,
     heldTasks,
     historyTasks,
+    queueSnapshot,
     hasFetchedHistorySnapshot,
     maxHistoryItems,
     isLoading,
