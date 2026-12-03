@@ -16,7 +16,11 @@ import { toNodeId } from '@comfyorg/graph-model/nodeId'
 
 const { history } = await vi.hoisted(async () => {
   const { mockPagedList } = await import('@/utils/__tests__/pagedListUtils')
-  return { history: mockPagedList<AssetItem>({}) }
+  return {
+    history: Object.assign(mockPagedList<AssetItem>({}), {
+      getOutputObserver: () => undefined
+    })
+  }
 })
 
 vi.mock(import('@/platform/assets/composables/useJobOutputHistory'), () => ({
