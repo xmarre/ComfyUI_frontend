@@ -1,0 +1,166 @@
+import { shallowRef, toRaw } from 'vue'
+
+import type { AugmentedResultItem } from '@comfyorg/api-client/results/resultItem'
+import { parseTaskOutput } from '@comfyorg/api-client/results/resultItemParsing'
+import type { OutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
+import { api } from '@/scripts/api'
+
+const MAX_CONCURRENT_REQUESTS = 2
+const INITIAL_RETRY_DELAY_MS = 1_000
+const MAX_RETRY_DELAY_MS = 30_000
+
+type HistoryOutputs = AugmentedResultItem[] | undefined
+
+export function createHistoryOutputRequests() {
+  const background = new Map<AbortController, () => Promise<void>>()
+  const interactive = new Map<AbortController, () => Promise<void>>()
+  let running = 0
+
+  function drain() {
+    while (running < MAX_CONCURRENT_REQUESTS) {
+      const queue = interactive.size ? interactive : background
+      const next = queue.entries().next().value
+      if (!next) return
+      const [controller, run] = next
+      queue.delete(controller)
+      running++
+      void run().finally(() => {
+        running--
+        drain()
+      })
+    }
+  }
+
+  return function createSource(
+    jobId: string,
+    preview: readonly AugmentedResultItem[],
+    needsDetail: boolean,
+    revision?: string
+  ) {
+    const outputs = shallowRef<HistoryOutputs>(
+      needsDetail ? undefined : [...preview]
+    )
+    let disposed = false
+    let observed = false
+    let prefetchRequested = false
+    let retryAt = 0
+    let retryDelay = INITIAL_RETRY_DELAY_MS
+    let pending:
+      | {
+          controller: AbortController
+          promise: Promise<HistoryOutputs>
+          resolve: (outputs: HistoryOutputs) => void
+          interactive: boolean
+        }
+      | undefined
+
+    function cancelPending() {
+      if (!pending) return
+      const { controller, resolve } = pending
+      pending = undefined
+      background.delete(controller)
+      interactive.delete(controller)
+      controller.abort()
+      resolve(undefined)
+    }
+
+    function prioritizePending(request: NonNullable<typeof pending>) {
+      request.interactive = true
+      const queued = background.get(request.controller)
+      if (!queued) return
+      background.delete(request.controller)
+      interactive.set(request.controller, queued)
+    }
+
+    function load(prefetch = false): Promise<HistoryOutputs> {
+      if (disposed) return Promise.resolve(undefined)
+      if (prefetch) prefetchRequested = true
+      if (outputs.value) return Promise.resolve(outputs.value)
+      if (pending) {
+        if (!prefetch) prioritizePending(pending)
+        return pending.promise
+      }
+
+      if (prefetch && Date.now() < retryAt) return Promise.resolve(undefined)
+      const controller = new AbortController()
+      let resolve!: (outputs: HistoryOutputs) => void
+      const promise = new Promise<HistoryOutputs>((done) => {
+        resolve = done
+      })
+      pending = { controller, promise, resolve, interactive: !prefetch }
+      const queue = prefetch ? background : interactive
+      queue.set(controller, async () => {
+        let result: HistoryOutputs
+        try {
+          const raw = await api.getJobOutputDescriptors(
+            jobId,
+            controller.signal,
+            revision
+          )
+          if (raw && !controller.signal.aborted) {
+            result = parseTaskOutput(raw)
+            outputs.value = result
+          }
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            console.warn('Failed to resolve job outputs:', error)
+          }
+        } finally {
+          if (pending?.controller === controller) pending = undefined
+          if (!result && !controller.signal.aborted) {
+            retryAt = Date.now() + retryDelay
+            retryDelay = Math.min(retryDelay * 2, MAX_RETRY_DELAY_MS)
+          }
+          resolve(result)
+        }
+      })
+      drain()
+      return promise
+    }
+
+    return {
+      outputs,
+      load,
+      observe() {
+        if (!observed) {
+          observed = true
+          void load()
+        }
+        return outputs.value
+      },
+      retryRequested() {
+        if (
+          (observed || prefetchRequested) &&
+          !outputs.value &&
+          Date.now() >= retryAt
+        )
+          void load(!observed)
+      },
+      cancelPrefetch() {
+        prefetchRequested = false
+        if (pending && !pending.interactive) cancelPending()
+      },
+      dispose() {
+        disposed = true
+        cancelPending()
+      }
+    }
+  }
+}
+
+export type HistoryOutputSource = ReturnType<
+  ReturnType<typeof createHistoryOutputRequests>
+>
+
+const historySources = new WeakMap<OutputAssetMetadata, HistoryOutputSource>()
+
+export function associateHistoryOutputs(
+  metadata: OutputAssetMetadata,
+  source: HistoryOutputSource
+) {
+  historySources.set(metadata, source)
+}
+
+export function getHistoryOutputSource(metadata: OutputAssetMetadata) {
+  return historySources.get(toRaw(metadata))
+}

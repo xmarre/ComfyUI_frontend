@@ -6,7 +6,8 @@
  * All distributions use the /jobs endpoint.
  */
 
-import type { JobId } from '@comfyorg/api-client/executionTypes'
+import type { JobId, TaskOutput } from '@comfyorg/api-client/executionTypes'
+import { isPlainObject } from 'es-toolkit'
 import type { ComfyWorkflowJSON } from '@comfyorg/graph-model/workflowSchema'
 import { validateComfyWorkflow } from '@comfyorg/graph-model/workflowSchema'
 
@@ -203,6 +204,42 @@ export async function fetchJobDetail(
     console.error(`Failed to fetch job detail for job ${jobId}:`, error)
     return undefined
   }
+}
+
+export async function fetchJobOutputDescriptors(
+  fetchApi: (url: string, init?: RequestInit) => Promise<Response>,
+  jobId: JobId,
+  signal?: AbortSignal,
+  revision?: string
+): Promise<TaskOutput | undefined> {
+  const response = await fetchApi(
+    `/jobs/${encodeURIComponent(jobId)}/outputs`,
+    {
+      signal
+    }
+  )
+  if (response.status === 404) return undefined
+  if (!response.ok) {
+    throw new JobsApiError(`Failed to fetch job outputs: ${response.status}`)
+  }
+  const data: unknown = await response.json()
+  if (
+    !isPlainObject(data) ||
+    data.id !== jobId ||
+    !isPlainObject(data.outputs)
+  ) {
+    throw new JobsApiError('Invalid job output descriptor response')
+  }
+  if (revision !== undefined && data.output_revision !== revision)
+    return undefined
+  return Object.fromEntries(
+    Object.entries(data.outputs).map(([nodeId, outputs]) => {
+      if (!isPlainObject(outputs)) {
+        throw new JobsApiError('Invalid node output descriptors')
+      }
+      return [nodeId, outputs]
+    })
+  )
 }
 
 // Server caps the page size at 500; a single job's outputs fit well within a
