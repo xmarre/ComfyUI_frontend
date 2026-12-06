@@ -19,7 +19,7 @@ import { evaluateMathExpression } from '@/lib/litegraph/src/utils/mathParser'
  * {@link IWidgetOptions.step} which is scaled up by 10x in the legacy frontend logic.
  */
 export function getWidgetStep(options: IWidgetOptions): number {
-  return options.step2 || (options.step || 10) * 0.1
+  return options.step2 || (options.step || 10) / 10
 }
 
 /**

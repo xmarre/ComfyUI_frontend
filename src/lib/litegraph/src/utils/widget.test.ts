@@ -27,6 +27,10 @@ describe('getWidgetStep', () => {
     expect(getWidgetStep(options)).toBe(2) // 20 * 0.1 = 2
   })
 
+  test('does not introduce rounding residue when converting a legacy step', () => {
+    expect(getWidgetStep({ step: 3 })).toBe(0.3)
+  })
+
   test('should use default step value of 10 when neither step2 nor step is provided', () => {
     const options: IWidgetOptions = {}
 
