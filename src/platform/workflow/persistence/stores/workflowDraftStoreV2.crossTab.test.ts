@@ -365,18 +365,12 @@ describe('shared draft index mutations', () => {
 
 describe('delayed registration checks', () => {
   function holdVerification() {
-    const gate = Promise.withResolvers<void>()
     const request = vi.fn((_name: string, run: () => void) =>
-      gate.promise.then(run),
+      Promise.resolve().then(run),
     )
-    vi.spyOn<{ locks?: { request: typeof request } }, 'locks'>(
-      navigator,
-      'locks',
-      'get',
-    ).mockReturnValue({ request })
+    vi.stubGlobal('navigator', { locks: { request } })
     return async () => {
       expect(request).toHaveBeenCalledOnce()
-      gate.resolve()
       await request.mock.results[0].value
     }
   }
