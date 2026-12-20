@@ -1,0 +1,125 @@
+$ fallow audit --changed-since 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab --diff-file ./diff-prod.txt
+fallow: --diff-file precedes --changed-since for line-level filtering; --changed-since still scopes file discovery. Drop one of them to disable this combination.
+loaded config: /home/user/prod/.fallowrc.jsonc
+   0.058356869s  WARN fallow: Glob 'apps/**' matched 20 directories with no package.json (e.g. apps/billing-web/e2e, apps/billing-web/e2e/fixtures, apps/billing-web/public, and 17 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.058381788s  WARN fallow: Glob 'packages/**' matched 178 directories with no package.json (e.g. packages/account-core/dist-types, packages/account-core/dist-types/core, packages/account-core/dist-types/core/billing, and 175 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.058383836s  WARN fallow: Glob 'tools/**' matched 25 directories with no package.json (e.g. tools/architecture/src, tools/ci-container, tools/ci/src, and 22 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+fallow: 223 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 223 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against baseline: /home/user/prod/.fallow-baselines/dead-code.json
+Note: /home/user/prod/.fallow-baselines/dead-code.json uses the old baseline key format. Run --save-baseline to rewrite it without line numbers.
+fallow: 223 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 223 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against duplication baseline: /home/user/prod/.fallow-baselines/dupes.json
+fallow: 223 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against health baseline: /home/user/prod/.fallow-baselines/health.json
+
+Audit scope: 30 changed files vs 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab (9ca5ab7e08..HEAD)
+■ Metrics: dead code 0 · complexity 10 (warn, max cyclomatic: 16) · duplication 0
+
+── Complexity ─────────────────────────────────────
+
+■ Metrics: 28,082 LOC · dead files 0.0% · dead exports 0.0% · avg cyclomatic 2.0 · p90 cyclomatic 4 · maintainability 85.8 (good)
+  Cyclomatic units: functions 2354, module scopes 0, templates 0
+
+  Function size: 68% low · 20% medium · 8% high · 4% very high  (1-15 / 16-30 / 31-60 / >60 LOC)
+  Parameters:    94% low · 4% medium · 1% high · 0% very high  (0-2 / 3-4 / 5-6 / >=7 params)
+
+● Large functions (10 shown, 38 total)
+  src/platform/workflow/core/services/workflowService.test.ts
+    :259 describe("useWorkflowService")  6830 lines
+    :1298 describe("openWorkflow ordering")  2107 lines
+  src/platform/workflow/persistence/composables/useWorkflowPersistenceV2.test.ts
+    :201 describe("useWorkflowPersistenceV2")  2079 lines
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.test.ts
+    :90 describe("workflowDraftStoreV2")  1635 lines
+  src/platform/workflow/core/services/workflowService.ts
+    :397 useWorkflowService  1505 lines
+  src/platform/workflow/management/stores/workflowStore.ts
+    :93 useWorkflowStore  1395 lines
+  src/platform/workflow/persistence/base/storageIO.test.ts
+    :38 describe("storageIO")  1354 lines
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts
+    :112 useWorkflowDraftStoreV2  1236 lines
+  src/platform/workflow/persistence/composables/useWorkflowPersistenceV2.ts
+    :91 useWorkflowPersistenceV2  792 lines
+  src/platform/workflow/persistence/base/draftCacheV2.test.ts
+    :19 describe("draftCacheV2")  610 lines
+  Functions exceeding 60 lines of code (very high risk)
+  https://fallow.tools/docs/explanations/health/#unit-size
+  use --top 38 to see all
+
+● High complexity functions (10 shown, 12 total)
+  No coverage file found, so CRAP scores are a static estimate. Pass `--coverage <coverage-final.json>` for measured scores, or raise `health.maxCrap`.
+  src/platform/workflow/persistence/composables/useWorkflowPersistenceV2.ts
+    :304 persistCurrentWorkflow HIGH
+          16   cyclomatic   15   cognitive   51 lines
+         react: 2 props
+          71.3 ! CRAP
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts
+    :568 saveDraft HIGH
+          15   cyclomatic   12   cognitive   91 lines
+          63.6 ! CRAP
+  src/platform/workflow/persistence/base/draftPayloadStore.ts
+    :850 planLegacyScope
+          12   cyclomatic   12   cognitive   33 lines
+          43.1 ! CRAP
+    :1745 hydrate
+          12   cyclomatic   11   cognitive   65 lines
+          43.1 ! CRAP
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts
+    :996 publishMove
+          12   cyclomatic    9   cognitive   31 lines
+          43.1 ! CRAP
+  src/platform/workflow/persistence/base/storageIO.ts
+    :515 findAndMigratePointer
+          11   cyclomatic   14   cognitive   26 lines
+          37.1 ! CRAP
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts
+    :256 payloadFor
+          11   cyclomatic    6   cognitive   35 lines
+          37.1 ! CRAP
+  src/platform/workflow/persistence/base/draftPayloadStore.ts
+    :725 applyMessage
+          10   cyclomatic    6   cognitive   24 lines
+          31.6 ! CRAP
+  src/platform/workflow/persistence/base/draftRepair.ts
+    :30 resolveObservation
+          10   cyclomatic   10   cognitive   23 lines
+          31.6 ! CRAP
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts
+    :469 canOverwrite
+          10   cyclomatic    7   cognitive   17 lines
+          31.6 ! CRAP
+  Functions exceeding cyclomatic, cognitive, or CRAP thresholds; ! marks the
+  dimension that breached
+  https://fallow.tools/docs/explanations/health/#complexity-metrics
+  To suppress: // fallow-ignore-next-line complexity
+  use --top 12 to see all
+
+
+CSS health
+  Styling health: 72 B (CSS quality, scored separately from the code health score)
+  Deductions: broken refs -15.0 · token erosion -10.0 · dead surface -2.8
+  45 stylesheets · 450 rules · 0.3% !important · 3 empty · max nesting 2
+  value sprawl: 140 distinct colors · 20 font sizes · 8 z-index values
+  value sprawl (cont.): 5 shadows · 18 radius values · 12 line-heights (candidates; tokenize repeated values via custom properties)
+  custom properties: 96 defined, 48 unreferenced in CSS, 42 undefined (candidates; may be set from JS)
+  @keyframes: 15 defined, 0 unreferenced
+  font sizes mix 3 units (9 px, 7 em, 3 rem; candidate, standardize unless intentional)
+⚠ 12 above threshold · 2354 analyzed (0.21s)
+
+── Worse than base ────────────────────────────────
+  src/platform/workflow/persistence/composables/useWorkflowPersistenceV2.ts:304 persistCurrentWorkflow  cyclomatic 13 -> 16, cognitive 13 -> 15, CRAP 49.5 -> 71.3  (worsened: warn only, --worsened error gates it)
+  src/platform/workflow/persistence/stores/workflowDraftStoreV2.ts:568 saveDraft  cyclomatic 11 -> 15, cognitive 10 -> 12, CRAP 37.1 -> 63.6, lines 84 -> 91  (worsened: warn only, --worsened error gates it)
+  src/platform/workflow/persistence/base/storageIO.ts:515 findAndMigratePointer  cyclomatic 10 -> 11, cognitive 12 -> 14, CRAP 31.6 -> 37.1  (worsened: warn only, --worsened error gates it)
+
+── Styling ────────────────────────────────────────
+  310 styling candidates (run `fallow health --css` for detail)
+note: skipped 4095 files matching default duplicates ignores
+  (--explain-skipped for the list)
+note: hid 1 clone group below minOccurrences
+  (lower duplicates.minOccurrences from 3 to see them)
+⚠ complexity: 10 findings (warn) · 30 changed files (9.98s)
+  3 inherited complexity findings got worse since 39dabadfd7f0 (worsened: warn only, --worsened error gates it)
+  audit gate excluded 6 inherited findings (run with --gate all to enforce)

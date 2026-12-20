@@ -1,0 +1,2 @@
+$ tsx scripts/vue-tsc-native.ts --noEmit
+▎ TNB ACTIVE — `typescript` is the tsgo-backed fork

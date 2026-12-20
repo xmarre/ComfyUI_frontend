@@ -1,0 +1,10 @@
+format exit=0
+oxlint exit=0
+eslint exit=0
+typecheck_app exit=0
+typecheck_browser exit=0
+depcruise exit=0
+knip exit=0
+check_generated exit=0
+fallow_diff exit=0
+fallow_plain exit=0

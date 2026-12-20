@@ -1,0 +1,9 @@
+Scope: 33 of 34 workspace projects
+$ node scripts/check-pin.mjs && pnpm run generate && oxfmt --write src/generated && git diff --exit-code HEAD -- src/generated openapi.yaml openapi.yaml.sha256
+$ openapi-ts
+[90m@hey-api/openapi-ts v0.97.3[39m
+
+[90m[Job 1] [39m⏳ [36mGenerating from 1 input:[39m
+[90m[Job 1] [39m[36m  [1] [39m./openapi.yaml
+[90m[Job 1] [39m[32m✅ Done![39m Your output is in [96m./src/generated[39m [90m(3 files in 136ms)[39m
+Finished in 17ms on 3 files using 4 threads.

@@ -1,0 +1,36 @@
+
+ RUN  v5.0.5 /home/user/prod
+
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R1 cross-tab: B.setLineage after A cached null; A autosave keeps lineage? 23ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R2 cross-tab via read: A getDraft (no lineage) then B.setLineage then A save 5ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R3 same tab: setLineage then save keeps lineage 3ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R4 cross-tab new-code checkpoint: B checkpoint then A ordinary save keeps protection 3ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R5 mixed-version: base-code writer checkpoint (payload-first, entry replaced w/o field) then A save 3ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R6 mixed-version lineage: base-code setLineage (payload rewrite, index untouched) then A save 3ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R7 production writer: A save, B checkpoint, A opens P (markDraftUsed), A autosave 3ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.probe.test.ts > audit 14897 probes (real store APIs, two store instances = two tabs) > R8 stale markDraftUsed drops another tab entry 4ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX1: a draft last written by a client without generations can be deleted 39ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX2: deleting a displaced legacy draft is not undone by queued repair 31ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1-control: a displaced slot that was never renamed is restored 65ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > same path in two tabs > HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader 90ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1: a renamed slot displaced by a publication that predates its creation is restored 48ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1b: rename lands while the creation repair is still queued under a held lock 27ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H2 pending batch keeps the strongest observation > P2: two stale writers in sequence must not replace a newer queued revision 25ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H3 path ownership on delayed metadata restoration > P3: a delayed revert must not give one path two slots 27ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > same path in two tabs > HX4: a renamed draft and a new draft at its old path stay independent 46ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX5: a displaced draft whose graph an older client rewrote is recovered 45ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX6: two same-path allocations that interleaved still save, read and delete 26ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4a: a transient unreadable index does not lose the queued repair 67ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4b: a quota failure on the repair write does not lose the queued repair 66ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H4 deletion must not remove another draft payload > P5: removing a path whose derived slot holds an unindexed renamed draft keeps that payload 47ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/perf14897.probe.test.ts > counts storage operations and parses for the first save and autosaves 19ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.rename.probe.test.ts > R10 concurrent stale insert reverts a rename without being detected 30ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.insecure.probe.test.ts > R11a secure context (Web Locks present): displaced slot is repaired 29ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.insecure.probe.test.ts > R11b insecure http origin (no Web Locks): displaced slot is repaired 22ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.r9.probe.test.ts > R9 A saves file P (removeDraft) after B created temp draft Q; cold tab C loses Q 18ms
+
+ Test Files  7 passed (7)
+      Tests  27 passed (27)
+   Start at  23:34:27
+   Duration  5.71s (tests 47%, setup 28%, environment 13%, import 8%, transform 3%, worker 1%)
+

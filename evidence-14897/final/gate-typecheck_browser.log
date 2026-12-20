@@ -1,0 +1,2 @@
+$ tsx scripts/vue-tsc-native.ts --project browser_tests/tsconfig.json
+▎ TNB ACTIVE — `typescript` is the tsgo-backed fork
