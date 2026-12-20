@@ -154,3 +154,36 @@ is the pre-existing `writePayload` write-validation, not new work. New async
 repair scheduling costs one microtask per queued batch (no lock round-trip on
 insecure origins, same lock path on secure ones) and detection adds an O(entries)
 field comparison per cross-tab index event — off the hot path entirely.
+
+## Hostile review record
+
+Attempted falsifications of the consistency model and outcomes:
+
+- Same-task reentrancy: `queueMicrotask`/lock callbacks cannot interleave with
+  the synchronous prune/claim/apply blocks they race (single event loop per tab);
+  verified by the held-lock browser scenario and unit interleavings.
+- Stale application after scope change: every pass re-checks
+  `scope === currentWorkspaceId()`, storage availability, payload presence with
+  equal `updatedAt`, and per-entry revision before writing; the re-arm unit test
+  proves batches keep but never apply to an away scope.
+- Queue growth: batches are keyed per slot and merge; a locked-forever tab
+  bounds growth at one record per slot (no unbounded queue).
+- Quota failure inside a repair pass: the claimed batch is consumed and the
+  write is lost; the next observed regression re-detects and re-queues, and
+  saves themselves are failing and reported under the same condition, so the
+  state is recoverable, not silently diverged.
+- **New residual (pre-existing class, slightly more often triggered):**
+  `saveIndexedOverwrite` rolls back its index write only while the index still
+  equals its `newIndex`. A concurrent repair write can legitimately invalidate
+  that read-back, so the rollback is skipped and the entry revision can exceed
+  the committed payload revision by one save. This is the same pre-existing
+  behavior any concurrent legitimate index write already produced (repairs are
+  one more writer in a category, not a new category). The failed save returns
+  false, the caller retries on backoff, and the next successful save rewrites
+  both sides atomically.
+- Deletion under hash-collision suffixes: `forgetPendingRepairs` matches by
+  recorded path and deletes every recorded slot key plus the resolved slot,
+  so deletion remains durable even when slot resolution would miss a
+  displaced suffix key.
+- `revertEntriesMetadata` never invents entries, never reorders, and never
+  replaces equal or newer revisions; unit-tested against all three.
