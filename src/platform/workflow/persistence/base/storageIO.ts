@@ -208,14 +208,22 @@ function sanitizeIndexEntries(index: DraftIndexV2): DraftIndexV2 {
  * Reads and parses the draft index from localStorage.
  */
 export function readIndex(workspaceId: string): DraftIndexV2 | null {
+  return readIndexSnapshot(workspaceId) ?? null
+}
+
+/** Only an absent key (undefined) permits creating a new index. */
+export function readIndexSnapshot(
+  workspaceId: string,
+): DraftIndexV2 | null | undefined {
   if (!isStorageReadable() || !isDraftPayloadStoreReady()) return null
 
   try {
     const key = draftIndexKey(workspaceId)
-    const json = safeLocalStorage.getItem(key)
-    if (!json) return null
+    const result = safeLocalStorage.read(key)
+    if (!result.ok) return null
+    if (result.value === null) return undefined
 
-    const parsed = JSON.parse(json)
+    const parsed = JSON.parse(result.value)
     if (!isDraftIndexV2(parsed)) return null
 
     return sanitizeIndexEntries(parsed)
@@ -259,6 +267,7 @@ export function writePayloadRaw(
   if (!isStorageAvailable()) return false
   const prefix = localDraftPayloadPrefix(workspaceId)
   if (prefix === null) return false
+  localPayloadRevision++
   return isDraftWritten(
     safeLocalStorage.write(`${prefix}${draftKey}`, serializedPayload),
   )
@@ -287,6 +296,13 @@ export function readPayload(
   }
 }
 
+// Same-document writes do not dispatch a storage event.
+let localPayloadRevision = 0
+
+export function getLocalPayloadRevision(): number {
+  return localPayloadRevision
+}
+
 export function writePayload(
   workspaceId: string,
   draftKey: string,
@@ -298,6 +314,7 @@ export function writePayload(
   if (storage === 'indexedDB')
     return writeMirroredPayload(payloadId(workspaceId, draftKey), payload)
 
+  localPayloadRevision++
   const raw = encodeDraftPayload(payload)
   if (raw === null) return false
   const prefix = localDraftPayloadPrefix(workspaceId, payload)
@@ -422,7 +439,13 @@ export function deleteOrphanPayloads(
   let deleted = 0
 
   for (const key of payloadKeys) {
-    if (!indexKeys.has(key) && deletePayload(workspaceId, key)) {
+    // A valid unindexed payload may be between the two writes of a new
+    // draft. A cold reader cannot prove it was abandoned.
+    if (indexKeys.has(key) || readPayload(workspaceId, key)) continue
+    const latest = readIndexSnapshot(workspaceId)
+    if (latest === null || (latest && Object.hasOwn(latest.entries, key)))
+      continue
+    if (deletePayload(workspaceId, key)) {
       deleted++
     }
   }
