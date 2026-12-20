@@ -1,0 +1,117 @@
+# PR 14897 cross-tab persistence: findings and architecture analysis
+
+Baseline: production head `aace5f9bce6f` on base `39dabadfd7f0` (PR #14897, one commit,
+co-author trailer intact). Toolchain: Node v26.15.1, pnpm 12.23.0 (matches `engines`
+`>=26.8.2 <27` and `packageManager` pnpm@12.23.0). Chromium tests recorded separately.
+
+## Reproduction against the unmodified production head
+
+| Probe group                                             | Result                   | Evidence                                                                |
+| ------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| R1–R9 (`mirror/audit-14897-20261220`)                   | 9/9 pass                 | `vitest run audit14897.probe.test.ts audit14897.r9.probe.test.ts`       |
+| R10 rename reversion (`mirror/finalize-14897-20261220`) | fails (confirmed defect) | stale concurrent insert reverts a rename; index keeps only the old path |
+| R11a Web Locks present                                  | passes                   | displaced slot repaired                                                 |
+| R11b Web Locks absent                                   | fails (confirmed defect) | displaced slot stays unindexed                                          |
+
+## Confirmed root cause (shared by findings A, B, C, D)
+
+The draft index is a single shared document per scope. Every tab mutates it by a
+synchronous read–modify–replace of the whole document. Two event loops interleave, so
+one tab's replacement can carry stale state for slots it did not touch. The platform
+gives no synchronous cross-tab compare-and-set for `localStorage`, so this cannot be
+made atomic at write time in the synchronous save path.
+
+The current architecture restores correctness after the fact:
+`storage` events + `displacedEntries` (removed keys only) + async repair under Web
+Locks. Four independent weaknesses in that recovery layer produce all reported
+defects:
+
+1. **Repair availability.** `verifyNewSlot` returns early when `navigator.locks` is
+   undefined. Chromium exposes Web Locks only in secure contexts, so every
+   `http://<non-loopback>` deployment (LAN installs) has no repair at all. The same
+   condition also refuses the IndexedDB migration (`!hadIndex && !draftLocks()`), so
+   insecure origins run localStorage payloads with no repair — the worst combination.
+2. **Detection completeness.** `displacedEntries` reports only keys present in
+   `oldValue` and absent in `newValue`. A stale write that reverts a _surviving_
+   entry's metadata (rename, name, `isTemporary`, protection flag) is invisible.
+   It also gates all reporting on "the writer added a slot", which misses losses
+   caused by stale delete/rename/touch writes that add nothing.
+3. **Deletion intent.** Repair restores a removed slot when its payload survives with
+   a matching `updatedAt`. A deletion that finds no index entry (already displaced by
+   a stale write) leaves the payload alive, so repair resurrects an intentionally
+   deleted draft.
+4. **Queue lifetime.** `setAuthSubject` and `reset()` clear `pendingSlots`, dropping
+   queued repairs for a scope that may become current again. The repair pass also
+   discards its batch when the scope is not current, losing work with no re-arm.
+
+## Invariants the model must guarantee
+
+1. Reachability: a committed registration whose payload exists is eventually indexed
+   in every tab's observable storage state (convergent repair).
+2. Metadata order: a later committed metadata mutation is never permanently reverted
+   by an earlier snapshot (per-entry `updatedAt` is a valid Lamport clock because
+   `localStorage` is shared only within one machine's clock domain).
+3. Deletion: an explicitly completed deletion wins against delayed repair
+   (repair is payload-gated; deletion must therefore always clear the payload).
+4. Scope isolation: a repair only ever reads and writes the document of its own
+   fully-scoped key; late application must remain safe.
+
+## Chosen architecture (minimal correct repair model)
+
+- Detect both loss classes per storage event: **removed** slots (payload-gated
+  re-registration, as today) and **reverted** entries (restored only when the observed
+  `before` revision is strictly newer than what storage holds at apply time).
+- Keep repair scheduling behind Web Locks when present; when absent, run the same
+  synchronous read–merge–write pass on a microtask. Convergence does not depend on
+  the lock: every repair write is itself visible as a storage event, and detection
+  re-queues any regression it re-introduces. The lock removes churn, not correctness.
+- Deletion removes the payload for a path even when the index carries no entry
+  (including keys recorded in the pending repair batch), making deletion durable
+  against delayed repair without tombstones.
+- Repair queues survive auth changes, workspace switches and scope-not-current runs;
+  they drain when the scope is next touched (`loadIndex`) or when a scoped storage
+  event arrives while the scope is current. All queued work re-validates against live
+  storage and the payload gate at apply time, so late application cannot corrupt a
+  scope.
+
+## Rejected alternatives
+
+- **Per-slot partitioned index (independently addressable registrations).** Removes
+  document-level lost updates for cross-slot writers at the root. Rejected for this
+  PR: requires a storage format generation (v3 index), LRU derivation or a second
+  shared document, a new migration, and rewrites of every read/repair path. The
+  monolithic model with complete detection satisfies the invariants above at far
+  lower migration and regression risk. Recorded for upstream consideration if
+  event-driven convergence ever proves insufficient in production data.
+- **Tombstones for deletion intent.** Unbounded growth or a second GC policy. The
+  payload gate plus unconditional payload removal on delete achieves the same for the
+  reachable sequences (see residuals).
+- **Per-entry mutation counters.** Cross-tab counters need coordination the platform
+  does not provide synchronously. Wall-clock `updatedAt` is sound for one-machine
+  writers and already recorded per entry.
+- **Synchronous cross-tab mutex.** No such primitive exists on the web platform
+  (Web Locks are async, `SharedArrayBuffer` is not shared across same-origin tabs).
+
+## Residual limits (documented, not hidden)
+
+- Same-millisecond concurrent writes to the same entry resolve in commit-arrival
+  order (equal `updatedAt`: the later committed document wins; repair does not revert
+  equal revisions).
+- A stale write can re-materialize an index entry whose payload was deleted after the
+  snapshot (entry without payload). Existing read paths (`pruneMissingPayload`) and
+  cold init (`cleanLocalIndex`) remove it; it cannot resurrect content.
+- Crash between index commit and payload removal in a delete leaves an unindexed valid
+  payload. Cold readers keep it (existing `preserveValid` contract); it cannot be
+  re-indexed safely because a crash mid-create is indistinguishable without
+  tombstones. Re-deleting the path removes it.
+- IndexedDB mode: a tab whose mirror lacks the payload yet skips the repair; the
+  owning tab repairs from its mirror. If the owning tab closes inside that window,
+  the payload is garbage-collected after the existing one-hour orphan grace.
+- Clock rollback on the machine can invert per-entry ordering. Same-domain as the
+  existing `updatedAt` freshness checks throughout this subsystem.
+
+## Evidence branches
+
+- Probes R1–R9 from `mirror/audit-14897-20261220`, R10/R11 from
+  `mirror/finalize-14897-20261220`, preserved unmodified in this tree.
+- `FINALIZE-14897.md` retained from the finalize review.
