@@ -34,30 +34,37 @@ function resolveObservation(
 ) {
   const owner = readRegistration(scope, key)
   if (owner === undefined) return undefined
-  if (owner && owner.generation !== observed.generation) return null
-  if (!owner && observed.generation) return null
+  if (owner?.generation !== observed.generation) return null
   const payload = readGraph(scope, key)
   if (!payload) return payload
   if (payload.generation !== observed.generation) return null
-  const content = observed.payloadUpdatedAt ?? observed.updatedAt
-  if (payload.updatedAt < content && !owner) return null
-  if (payload.updatedAt > content && owner) {
-    return {
-      payload,
-      entry: {
-        ...owner,
-        updatedAt: Math.max(owner.updatedAt, payload.updatedAt),
-        payloadUpdatedAt: payload.updatedAt,
-        protectedFromEviction: payload.protectedFromEviction === true,
-      },
-    }
+  if (!owner)
+    return payload.updatedAt ===
+      (observed.payloadUpdatedAt ?? observed.updatedAt)
+      ? { payload, entry: observed }
+      : null
+  return resolveRegistered(owner, observed, payload)
+}
+
+function resolveRegistered(
+  owner: DraftEntryMeta,
+  observed: DraftEntryMeta,
+  payload: DraftPayloadV2,
+) {
+  // A rename advances metadata only. A later content write can be newer
+  // than both the registration and the event that triggered the check.
+  const latest = owner.updatedAt > observed.updatedAt ? owner : observed
+  if (payload.updatedAt < (latest.payloadUpdatedAt ?? latest.updatedAt))
+    return undefined
+  return {
+    payload,
+    entry: {
+      ...latest,
+      updatedAt: Math.max(latest.updatedAt, payload.updatedAt),
+      payloadUpdatedAt: payload.updatedAt,
+      protectedFromEviction: payload.protectedFromEviction === true,
+    },
   }
-  if (payload.updatedAt !== content) return owner ? undefined : null
-  const entry =
-    owner && owner.updatedAt > observed.updatedAt
-      ? { ...observed, ...owner, payloadUpdatedAt: content }
-      : observed
-  return { payload, entry }
 }
 
 function reconcile(
@@ -117,6 +124,13 @@ export function createDraftRepair(
     }
     const { next, deferred } = reconcile(scope, current, batch)
     if (next !== current && !publish(scope, next)) return false
+    return acknowledge(repair, batch, deferred)
+  }
+  function acknowledge(
+    repair: Repair,
+    batch: Map<string, DraftEntryMeta>,
+    deferred: Set<string>,
+  ) {
     for (const [key, entry] of batch)
       if (!deferred.has(key) && repair.batch.get(key) === entry)
         repair.batch.delete(key)
@@ -148,7 +162,7 @@ export function createDraftRepair(
         .catch(() => queueMicrotask(pass))
     else queueMicrotask(pass)
   }
-  function queue(scope: string, key: string, entry: DraftEntryMeta) {
+  function forScope(scope: string) {
     let repair = scopes.get(scope)
     if (!repair) {
       const oldest = scopes.keys().next().value
@@ -156,6 +170,10 @@ export function createDraftRepair(
       repair = { batch: new Map(), running: false }
       scopes.set(scope, repair)
     }
+    return repair
+  }
+  function queue(scope: string, key: string, entry: DraftEntryMeta) {
+    const repair = forScope(scope)
     const previous = repair.batch.get(key)
     if (
       previous &&

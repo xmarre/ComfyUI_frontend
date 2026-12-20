@@ -284,13 +284,7 @@ function acceptPayload(id: string, payload: DraftPayloadV2): boolean {
   return true
 }
 
-function acceptDelete(
-  id: string,
-  updatedAt: number,
-  generation?: string,
-): void {
-  const live = mirror.get(id)
-  if (generation && live && live.generation !== generation) return
+function recordDelete(id: string, updatedAt: number, generation?: string) {
   const previous = deletedUpTo.get(id)
   if (
     !previous ||
@@ -298,6 +292,16 @@ function acceptDelete(
     previous.updatedAt < updatedAt
   )
     deletedUpTo.set(id, { updatedAt, generation })
+}
+
+function acceptDelete(
+  id: string,
+  updatedAt: number,
+  generation?: string,
+): void {
+  const live = mirror.get(id)
+  if (generation && live && live.generation !== generation) return
+  recordDelete(id, updatedAt, generation)
   const pending = remoteUnconfirmed.get(id)
   if (pending && pending.payload.updatedAt <= updatedAt)
     remoteUnconfirmed.delete(id)
@@ -701,6 +705,19 @@ export async function clearMirroredPayloads({
     })
 }
 
+function applyRemotePut(
+  message: Extract<DraftPayloadMessage, { type: 'put' }>,
+) {
+  if (!isPayload(message.payload)) return
+  message.payload.persistenceEpoch = message.epoch ?? null
+  if (acceptPayload(message.id, message.payload) && !message.durable) {
+    remoteUnconfirmed.set(message.id, {
+      payload: message.payload,
+      writer: message.writer,
+    })
+  }
+}
+
 function applyMessage(message: DraftPayloadMessage): void {
   if (!synchronizeEpoch() || (message.epoch ?? null) !== epoch) return
   switch (message.type) {
@@ -717,14 +734,7 @@ function applyMessage(message: DraftPayloadMessage): void {
       if (isPayload(message.payload)) applyEviction(message.id, message.payload)
       return
     case 'put': {
-      if (!isPayload(message.payload)) return
-      message.payload.persistenceEpoch = message.epoch ?? null
-      if (acceptPayload(message.id, message.payload) && !message.durable) {
-        remoteUnconfirmed.set(message.id, {
-          payload: message.payload,
-          writer: message.writer,
-        })
-      }
+      applyRemotePut(message)
       return
     }
     default: {

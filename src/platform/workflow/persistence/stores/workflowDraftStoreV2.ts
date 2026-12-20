@@ -105,7 +105,7 @@ interface LoadPersistedWorkflowOptions {
 }
 
 export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
-  // The persisted index owns all slots. Tokens invalidate in-flight quota
+  // Tokens invalidate in-flight quota
   // recovery on a local commit or reset without retaining stale entries.
   const scopeTokens = new Map<string, symbol>()
   let lastLocalWrite:
@@ -138,6 +138,14 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     return scopeWithSubject(getWorkspaceId())
   }
 
+  function replacedGraph(entry: DraftEntryMeta, payload: DraftPayloadV2) {
+    return (
+      entry.generation &&
+      payload.generation &&
+      entry.generation !== payload.generation
+    )
+  }
+
   function readLegacyProjectDraft(
     legacyScope: string,
     path: string,
@@ -157,13 +165,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const draftKey = resolveDraftKey(index, path)
     if (!index.order.includes(draftKey)) return null
     const payload = readPayload(legacyScope, draftKey)
-    if (
-      !payload ||
-      (entry.generation &&
-        payload.generation &&
-        entry.generation !== payload.generation)
-    )
-      return null
+    if (!payload || replacedGraph(entry, payload)) return null
     return {
       data: payload.data,
       name: entry.name,
@@ -191,7 +193,11 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       index && getEntryByPath(index, path)?.path === path
         ? resolveDraftKey(index, path)
         : undefined
-    if (key && !deleteOwnedPayload(legacyScope, key, path, index?.entries[key]))
+    if (
+      key &&
+      index &&
+      !deleteOwnedPayload(legacyScope, key, path, index.entries[key])
+    )
       return false
     if (key) {
       reportedQuotaByDraft.delete(lineageKey(legacyScope, key))
@@ -241,6 +247,12 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     return reuse
       ? { lineage: lastLocalWrite?.lineage }
       : readPayload(workspaceId, draftKey)
+  }
+
+  function newGeneration() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) =>
+      n.toString(16).padStart(8, '0'),
+    ).join('')
   }
 
   function payloadFor(
@@ -322,13 +334,17 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     if (scopeTokens.has(workspaceId) || !isStorageAvailable()) return index
     scopeTokens.set(workspaceId, Symbol())
     if (!stored) return index
+    queueUnindexed(workspaceId, index)
+    if (!isPayloadStoreAuthoritative()) return index
+    return cleanLocalIndex(workspaceId, index)
+  }
+
+  function queueUnindexed(workspaceId: string, index: DraftIndexV2) {
     for (const slot of registeredSlots(workspaceId)) {
       if (Object.hasOwn(index.entries, slot)) continue
       const owner = readRegistration(workspaceId, slot)
       if (owner) repairs.queue(workspaceId, slot, owner)
     }
-    if (!isPayloadStoreAuthoritative()) return index
-    return cleanLocalIndex(workspaceId, index)
   }
 
   function cleanLocalIndex(workspaceId: string, index: DraftIndexV2) {
@@ -434,9 +450,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         if (mirrored) {
           rollbackPayload(workspaceId, draftKey, payload, previous)
         } else if (
-          readPayloadRaw(workspaceId, draftKey) ===
-            encodeDraftPayload(payload) &&
-          !restoreTargetPayload(workspaceId, draftKey, previousPayload)
+          !restoreTargetPayload(workspaceId, draftKey, previousPayload, payload)
         ) {
           scopeTokens.delete(workspaceId)
           console.error(
@@ -451,30 +465,22 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   const repairs = createDraftRepair(currentWorkspaceId, persistIndex)
   onScopeDispose(repairs.dispose)
 
+  function canOverwrite(scope: string, key: string, stored: DraftEntryMeta) {
+    const owner = readRegistration(scope, key)
+    if (owner === undefined) return false
+    if (!owner) return !stored.generation
+    if (owner.path !== stored.path && owner.updatedAt > stored.updatedAt)
+      return false
+    if (stored.generation) return owner.generation === stored.generation
+    // A previous client can replace both index entry and graph without a generation.
+    const payload = readPayload(scope, key)
+    return payload?.updatedAt === stored.updatedAt && !payload.generation
+  }
+
   function allocateSlot(scope: string, index: DraftIndexV2, path: string) {
     let key = resolveDraftKey(index, path)
     const stored = getIndexEntry(index, key)
-    if (stored) {
-      const owner = readRegistration(scope, key)
-      if (owner && !stored.generation && owner.path === path) {
-        const payload = readPayload(scope, key)
-        if (
-          !payload ||
-          payload.generation ||
-          payload.updatedAt !== stored.updatedAt
-        )
-          return null
-        return key
-      }
-      if (
-        owner === undefined ||
-        (owner &&
-          (owner.generation !== stored.generation ||
-            (owner.updatedAt > stored.updatedAt && owner.path !== path)))
-      )
-        return null
-      return key
-    }
+    if (stored) return canOverwrite(scope, key, stored) ? key : null
     // An unindexed slot may still hold a displaced or in-flight graph.
     const first = key
     for (let i = 1; ; i++) {
@@ -534,18 +540,14 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       legacy,
     })
 
-    payload.generation =
-      storedEntry?.generation ??
-      Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) =>
-        n.toString(16).padStart(8, '0'),
-      ).join('')
+    payload.generation = storedEntry?.generation ?? newGeneration()
     const attempt = (baseIndex: DraftIndexV2) => {
       const { index: newIndex } = upsertEntry(
         baseIndex,
         path,
         {
           ...indexMeta,
-          ...(payload.generation && { generation: payload.generation }),
+          generation: payload.generation,
           updatedAt,
           protectedFromEviction: payload.protectedFromEviction === true,
         },
@@ -554,16 +556,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       )
       // IndexedDB stages the payload until the next microtask. Roll it back
       // before publication if the synchronous index write fails.
-      if (storedEntry && !storedEntry.generation) {
-        return savePayloadBeforeIndex(
-          workspaceId,
-          draftKey,
-          payload,
-          newIndex,
-          true,
-        )
-      }
-      return isPayloadStoreAuthoritative() && getIndexEntry(baseIndex, draftKey)
+      return isPayloadStoreAuthoritative() && storedEntry?.generation
         ? saveIndexedOverwrite(
             workspaceId,
             draftKey,
@@ -576,7 +569,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
             draftKey,
             payload,
             newIndex,
-            !storedEntry,
+            !storedEntry?.generation,
           )
     }
 
@@ -805,12 +798,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
           )
         },
       )
-      if (removed && candidate.payload.generation)
-        forgetRegistration(
-          workspaceId,
-          candidate.key,
-          candidate.payload.generation,
-        )
+      // IndexedDB eviction retains the index slot for the next edit.
+      // Its allocation must outlive the evicted copy.
       reclaimed ||= removed
     }
     return stillCurrent() && reclaimed
@@ -820,7 +809,10 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     workspaceId: string,
     draftKey: string,
     previousPayload: string | null,
+    failed: DraftPayloadV2,
   ): boolean {
+    if (readPayloadRaw(workspaceId, draftKey) !== encodeDraftPayload(failed))
+      return true
     if (previousPayload === null) {
       return deletePayload(workspaceId, draftKey)
     }
@@ -906,61 +898,53 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const index = loadIndex(workspaceId)
     if (!index) return false
     const { index: next, removedKey } = removeEntry(index, path)
-    const slots = new Set([removedKey ?? resolveDraftKey(index, path)])
-    if (!removedKey) {
-      for (const key of registeredSlots(workspaceId))
-        if (
-          !Object.hasOwn(index.entries, key) &&
-          readRegistration(workspaceId, key)?.path === path
-        )
-          slots.add(key)
-      for (const [key, entry] of repairs.pending(workspaceId) ?? [])
-        if (entry.path === path) slots.add(key)
-    }
-    if (removedKey) {
-      const owner = readRegistration(workspaceId, removedKey)
-      if (
-        owner === undefined ||
-        (owner &&
-          (owner.path !== path ||
-            owner.generation !== index.entries[removedKey].generation))
-      )
-        return false
-      if (!persistIndex(workspaceId, next)) return false
-    }
-    for (const key of slots) {
-      if (
-        !deleteOwnedPayload(workspaceId, key, path, getIndexEntry(index, key))
-      )
+    if (!removedKey) return deleteDisplaced(workspaceId, index, path)
+    const entry = index.entries[removedKey]
+    if (!ownsSlot(workspaceId, removedKey, path, entry)) return false
+    if (!persistIndex(workspaceId, next)) return false
+    return deleteOwnedPayload(workspaceId, removedKey, path, entry)
+  }
+
+  function deleteDisplaced(scope: string, index: DraftIndexV2, path: string) {
+    reportedQuotaByDraft.delete(lineageKey(scope, resolveDraftKey(index, path)))
+    for (const key of registeredSlots(scope)) {
+      if (Object.hasOwn(index.entries, key)) continue
+      const owner = readRegistration(scope, key)
+      if (owner === undefined) return false
+      if (owner?.path === path && !deleteOwnedPayload(scope, key, path, owner))
         return false
     }
     return true
+  }
+
+  function ownsSlot(
+    scope: string,
+    key: string,
+    path: string,
+    entry: DraftEntryMeta,
+  ) {
+    const owner = readRegistration(scope, key)
+    if (owner === undefined || entry.path !== path) return false
+    if (owner?.generation !== entry.generation) return false
+    if (owner && owner.path !== path) return false
+    const payload = readPayload(scope, key)
+    if (!payload)
+      return (
+        isPayloadStoreAuthoritative() && readPayloadRaw(scope, key) === null
+      )
+    return payload.generation === entry.generation
   }
 
   function deleteOwnedPayload(
     scope: string,
     key: string,
     path: string,
-    entry?: DraftEntryMeta,
+    entry: DraftEntryMeta,
   ) {
-    if (entry && entry.path !== path) return true
-    const owner = readRegistration(scope, key)
-    if (owner === undefined) return false
-    const payload = readPayload(scope, key)
-    if (!entry && (!owner || owner.path !== path)) {
-      reportedQuotaByDraft.delete(lineageKey(scope, key))
-      return true
-    }
-    if (
-      owner &&
-      (owner.path !== path || owner.generation !== payload?.generation)
-    )
-      return false
-    if (entry && payload && entry.generation !== payload.generation)
-      return false
-    if (payload?.generation && !owner) return false
+    if (!ownsSlot(scope, key, path, entry)) return false
     if (!deletePayload(scope, key)) return false
-    if (owner && !forgetRegistration(scope, key, owner.generation)) return false
+    if (entry.generation && !forgetRegistration(scope, key, entry.generation))
+      return false
     reportedQuotaByDraft.delete(lineageKey(scope, key))
     return true
   }
@@ -1098,16 +1082,12 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const draftKey = resolveDraftKey(index, path)
     if (!index.order.includes(draftKey)) return null
     const payload = readPayload(workspaceId, draftKey)
-    if (
-      payload?.generation &&
-      entry.generation &&
-      payload.generation !== entry.generation
-    )
-      return null
+
     if (!payload) {
       if (!fresh) pruneMissingPayload(path)
       return null
     }
+    if (replacedGraph(entry, payload)) return null
     return {
       data: payload.data,
       name: entry.name,

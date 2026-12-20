@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import { safeLocalStorage } from '@/base/storage/safeStorage'
 
 import type { DraftEntryMeta } from './draftTypes'
@@ -5,13 +7,15 @@ import { StorageKeys } from './storageKeys'
 
 /** One small independent registration per allocation. Index snapshots cannot
  * roll back ownership. Ordinary edits leave the registration unchanged. */
-interface Registration {
-  isTemporary: boolean
-  generation: string
-  path: string
-  name: string
-  updatedAt: number
-}
+const registrationSchema = z.object({
+  isTemporary: z.boolean(),
+  generation: z.string().min(1),
+  path: z.string().min(1),
+  name: z.string(),
+  updatedAt: z.number(),
+  payloadUpdatedAt: z.number(),
+})
+type Registration = z.infer<typeof registrationSchema>
 
 function keyFor(scope: string, slot: string) {
   return (
@@ -28,32 +32,10 @@ export function readRegistration(
   if (!result.ok) return undefined
   if (result.value === null) return null
   try {
-    const value: unknown = JSON.parse(result.value)
-    if (
-      typeof value === 'object' &&
-      value !== null &&
-      'isTemporary' in value &&
-      typeof value.isTemporary === 'boolean' &&
-      'generation' in value &&
-      typeof value.generation === 'string' &&
-      'path' in value &&
-      typeof value.path === 'string' &&
-      'name' in value &&
-      typeof value.name === 'string' &&
-      'updatedAt' in value &&
-      typeof value.updatedAt === 'number'
-    )
-      return {
-        generation: value.generation,
-        isTemporary: value.isTemporary,
-        path: value.path,
-        name: value.name,
-        updatedAt: value.updatedAt,
-      }
+    return registrationSchema.safeParse(JSON.parse(result.value)).data
   } catch {
     return undefined
   }
-  return undefined
 }
 
 export function forgetRegistration(
@@ -87,6 +69,7 @@ export function publishRegistration(
     name,
     updatedAt,
     isTemporary: entry.isTemporary,
+    payloadUpdatedAt: entry.payloadUpdatedAt ?? updatedAt,
   })
   if (safeLocalStorage.write(key, raw).result !== 'ok') return false
   let committed = false

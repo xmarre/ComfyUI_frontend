@@ -577,3 +577,133 @@ describe('delayed registration checks', () => {
     writeIndex(WORKSPACE, index)
   }
 })
+
+describe('draft ownership during reconciliation', () => {
+  const empty = (): DraftIndexV2 => ({
+    v: 2,
+    updatedAt: Date.now(),
+    entries: {},
+    order: [],
+  })
+  function publish(before: DraftIndexV2, after: DraftIndexV2) {
+    expect(writeIndex(WORKSPACE, after)).toBe(true)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: StorageKeys.draftIndex(WORKSPACE),
+        oldValue: JSON.stringify(before),
+        newValue: JSON.stringify(after),
+      }),
+    )
+  }
+  it.for([PATH_A, PATH_B])(
+    'only deletes the current owner after displacement (%s)',
+    async (path) => {
+      const store = useWorkflowDraftStoreV2()
+      store.saveDraft(PATH_A, GRAPH_A, META_A, { evict: false })
+      const lineage = { workflowId: 'workflow', lineageSeq: 3 }
+      store.setLineage(PATH_A, lineage)
+      const timestamp = readPayload(WORKSPACE, SLOT_A)!.updatedAt
+      store.moveDraft(PATH_A, PATH_B, 'beta')
+      publish(readIndex(WORKSPACE)!, empty())
+      expect(store.removeDraft(path)).toBe(true)
+      await Promise.resolve()
+      expect(store.getDraft(PATH_A)).toBeNull()
+      if (path === PATH_B) {
+        expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
+        expect(store.getDraft(PATH_B)).toBeNull()
+      } else {
+        expect(store.getDraft(PATH_B)).toMatchObject({
+          name: 'beta',
+          data: GRAPH_A,
+          updatedAt: timestamp,
+          lineage,
+        })
+        expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
+      }
+    },
+  )
+  it('reserves an unindexed renamed slot when the old path is reused', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    publish(readIndex(WORKSPACE)!, empty())
+    expect(store.saveDraft(PATH_A, GRAPH_C, META_A)).toBe(true)
+    await Promise.resolve()
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_C)
+    expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_A)
+  })
+  it('recovers the latest edit across successive regressions and complete removal', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const original = readIndex(WORKSPACE)!
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    const intermediate = readIndex(WORKSPACE)!
+    store.moveDraft(PATH_B, PATH_C, 'gamma')
+    store.saveDraft(PATH_C, GRAPH_A_EDITED, { ...META_A, name: 'gamma' })
+    publish(readIndex(WORKSPACE)!, intermediate)
+    publish(intermediate, original)
+    publish(original, empty())
+    await Promise.resolve()
+    expect(store.getDraft(PATH_C)).toMatchObject({
+      name: 'gamma',
+      data: GRAPH_A_EDITED,
+    })
+    expect(readIndex(WORKSPACE)?.order).toEqual([SLOT_A])
+  })
+  it('preserves an unregistered legacy graph without inferring ownership from its key', () => {
+    const store = useWorkflowDraftStoreV2()
+    const legacy = { data: GRAPH_A, updatedAt: 1 }
+    writePayload(WORKSPACE, SLOT_A, legacy)
+    store.removeDraft(PATH_A)
+    expect(readPayload(WORKSPACE, SLOT_A)?.data).toBe(GRAPH_A)
+    store.saveDraft(PATH_A, GRAPH_C, META_A)
+    expect(readPayload(WORKSPACE, SLOT_A)?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_C)
+  })
+  it('keeps the active destination when a delayed rename competes with a new graph', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const before = readIndex(WORKSPACE)!
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    publish(readIndex(WORKSPACE)!, before)
+    store.saveDraft(PATH_B, GRAPH_C, META_A)
+    await Promise.resolve()
+    expect(
+      Object.values(readIndex(WORKSPACE)!.entries).filter(
+        (e) => e.path === PATH_B,
+      ),
+    ).toHaveLength(1)
+    expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_C)
+    expect(readPayload(WORKSPACE, SLOT_A)?.data).toBe(GRAPH_A)
+  })
+  it('recovers a displaced rename after the writer and its queue are gone', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    store.$dispose()
+    writeIndex(WORKSPACE, empty())
+    const reader = useWorkflowDraftStoreV2()
+    reader.getDraft(PATH_B)
+    await Promise.resolve()
+    expect(reader.getDraft(PATH_B)?.data).toBe(GRAPH_A)
+  })
+  it('retries a failed publication once and resumes on later access', async () => {
+    vi.useFakeTimers()
+    try {
+      const store = useWorkflowDraftStoreV2()
+      store.saveDraft(PATH_A, GRAPH_A, META_A)
+      publish(readIndex(WORKSPACE)!, empty())
+      const write = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('full', 'QuotaExceededError')
+      })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(write).toHaveBeenCalledTimes(2)
+      write.mockRestore()
+      store.getDraft(PATH_A)
+      await Promise.resolve()
+      expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
