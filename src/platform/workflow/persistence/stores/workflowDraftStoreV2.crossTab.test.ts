@@ -548,6 +548,24 @@ describe('delayed registration checks', () => {
     ])
   })
 
+  it('re-arms a repair that fired while the scope was not current', async () => {
+    // The pass runs while the scope is away, keeps the batch, and a later
+    // touch of the scope re-schedules it.
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publishCompetingIndex()
+    store.setAuthSubject('away-account')
+    await release()
+    store.setAuthSubject(undefined)
+    // Any store read of the scope re-arms the queued pass.
+    store.getDraft(PATH_B)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(
+      Object.values(readIndex(WORKSPACE)!.entries).map((entry) => entry.path),
+    ).toEqual(expect.arrayContaining([PATH_A, PATH_B]))
+  })
+
   function publishCompetingIndex() {
     const updatedAt = Date.now()
     const { index } = upsertEntry(
