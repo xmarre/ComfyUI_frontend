@@ -34,14 +34,18 @@ function resolveObservation(
 ) {
   const owner = readRegistration(scope, key)
   if (owner === undefined) return undefined
-  if (owner?.generation !== observed.generation) return null
+  // Another allocation of the same path is the same logical draft.
+  if (
+    owner
+      ? owner.generation !== observed.generation && owner.path !== observed.path
+      : observed.generation
+  )
+    return null
   const payload = readGraph(scope, key)
   if (!payload) return payload
-  if (payload.generation && payload.generation !== observed.generation)
-    return null
   if (!owner)
-    return payload.updatedAt ===
-      (observed.payloadUpdatedAt ?? observed.updatedAt)
+    return !payload.generation &&
+      payload.updatedAt === (observed.payloadUpdatedAt ?? observed.updatedAt)
       ? { payload, entry: observed }
       : null
   return resolveRegistered(owner, observed, payload)
@@ -61,6 +65,7 @@ function resolveRegistered(
     payload,
     entry: {
       ...latest,
+      generation: payload.generation ?? latest.generation,
       updatedAt: Math.max(latest.updatedAt, payload.updatedAt),
       payloadUpdatedAt: payload.updatedAt,
       protectedFromEviction: payload.protectedFromEviction === true,

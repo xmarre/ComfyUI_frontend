@@ -1492,10 +1492,24 @@ async function migrateLocalStorageDrafts(
   return migrated || committed
 }
 
+/** Payloads referenced by an index entry or by an ownership registration.
+ * A registered slot may be displaced from the index while awaiting repair. */
 function indexedIds(): Set<string> {
   const ids = new Set<string>()
-  const { draftIndex, draftIndexV3 } = StorageKeys.prefixes
+  const { draftIndex, draftIndexV3, draftOwner } = StorageKeys.prefixes
   for (const key of safeLocalStorage.keys()) {
+    if (key.startsWith(draftOwner)) {
+      const registered = key.slice(draftOwner.length)
+      const split = registered.lastIndexOf(':')
+      try {
+        ids.add(
+          `${registered.slice(0, split)}:${decodeURIComponent(registered.slice(split + 1))}`,
+        )
+      } catch {
+        continue
+      }
+      continue
+    }
     const prefix = [draftIndexV3, draftIndex].find((p) => key.startsWith(p))
     const index = prefix ? parseStored(key, isDraftIndexV2) : null
     if (!prefix || !index) continue

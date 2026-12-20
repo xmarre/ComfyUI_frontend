@@ -69,6 +69,29 @@ describe('workflowDraftStoreV2 with IndexedDB payloads', () => {
     )
   })
 
+  it('keeps a registered displaced graph past the orphan grace and restores it', async () => {
+    const first = createMemoryBackend()
+    await hydrateWith(first.backend)
+    useWorkflowDraftStoreV2().saveDraft('workflows/d.json', '{"d":1}', {
+      name: 'd',
+      isTemporary: true,
+    })
+    await flushPromises()
+    writeV3Index({})
+
+    useWorkflowDraftStoreV2().reset()
+    vi.setSystemTime(Date.now() + 2 * 60 * 60 * 1000)
+    const second = createMemoryBackend({ seed: [...first.data] })
+    await hydrateWith(second.backend)
+    await flushPromises()
+    expect(second.data.get(payloadId('workflows/d.json'))?.data).toBe('{"d":1}')
+
+    const reader = useWorkflowDraftStoreV2()
+    reader.getDraft('workflows/other.json')
+    await flushPromises()
+    expect(reader.getDraft('workflows/d.json')?.data).toBe('{"d":1}')
+  })
+
   it('refuses draft reads and writes until payloads are hydrated', async () => {
     seedLegacyDraft({
       path: 'workflows/f.json',

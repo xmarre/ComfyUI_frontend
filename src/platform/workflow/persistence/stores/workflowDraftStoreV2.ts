@@ -142,8 +142,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     return scopeWithSubject(getWorkspaceId())
   }
 
-  /** A slot written by another allocation of a different path. Interleaved
-   * allocations of one path agree once the registration names the graph. */
+  /** A slot now allocated to a different path. Allocations of one path that
+   * interleaved across tabs hold the same logical draft. */
   function replacedGraph(
     scope: string,
     key: string,
@@ -151,12 +151,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     payload: DraftPayloadV2,
   ) {
     if (sameGeneration(entry.generation, payload.generation)) return false
-    const owner = readRegistration(scope, key)
-    return (
-      !owner ||
-      owner.generation !== payload.generation ||
-      owner.path !== entry.path
-    )
+    return readRegistration(scope, key)?.path !== entry.path
   }
 
   function readLegacyProjectDraft(
@@ -925,13 +920,19 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     repairs.forget(workspaceId, path)
     const { index: next, removedKey } = removeEntry(index, path)
     if (!removedKey) return deleteDisplaced(workspaceId, index, path)
-    const entry = index.entries[removedKey]
-    if (!ownsSlot(workspaceId, removedKey, path, entry)) return false
-    if (!persistIndex(workspaceId, next)) return false
-    return (
-      deleteOwnedPayload(workspaceId, removedKey, path, entry) &&
-      deleteDisplaced(workspaceId, next, path)
+    // Withdraw ownership and graph before publishing the removal, so a peer
+    // that observes it cannot find evidence to restore the slot.
+    if (
+      !deleteOwnedPayload(
+        workspaceId,
+        removedKey,
+        path,
+        index.entries[removedKey],
+      )
     )
+      return false
+    if (!persistIndex(workspaceId, next)) return false
+    return deleteDisplaced(workspaceId, next, path)
   }
 
   function deleteDisplaced(scope: string, index: DraftIndexV2, path: string) {
@@ -961,10 +962,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         isPayloadStoreAuthoritative() && readPayloadRaw(scope, key) === null
       )
     if (!owner) return !entry.generation
-    return (
-      sameGeneration(payload.generation, entry.generation) ||
-      payload.generation === owner.generation
-    )
+    return true
   }
 
   function deleteOwnedPayload(
