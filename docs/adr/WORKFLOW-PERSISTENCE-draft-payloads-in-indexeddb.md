@@ -188,15 +188,34 @@ and IndexedDB writes consult the mirror. An unscoped localStorage writer can
 reuse its last successful overwrite metadata until a local payload mutation,
 storage event, identity change or reset invalidates it.
 
-Concurrent renderers can publish different additions from the same index.
-Where Web Locks are available, live tabs recheck new slots and entries
-displaced by competing insertions under a per-scope lock. Repair requires
-a matching payload timestamp and an unclaimed path and slot. The lock
-serializes repairs only. Synchronous writes, including unload checkpoints,
-remain outside it. Concurrent edits to the same draft can still overwrite
-one another. Closing all writers before reconciliation can leave an
-unindexed payload. Cold fallback cleanup retains valid unindexed payloads
-because another tab may still be publishing the index.
+A new allocation gets a random generation shared by the entry and graph.
+A small localStorage registration per scope and slot records the generation,
+path, name, temporary status and revisions. Creation and rename publish
+the registration before the shared index and conditionally restore the
+previous registration on failure. A rename retains the graph timestamp
+and advances the metadata revision. An ordinary edit retains the generation
+and updates the graph and index without rewriting the registration.
+Legacy drafts acquire a generation on their next graph save. Unindexed
+legacy payloads without proof of ownership are left intact.
+
+A stale index publication can displace an entry or revert a rename. Active
+stores coalesce observations by slot and check the current registration,
+payload and destination before publishing a repair. Equal revisions keep
+the committed entry. Web Locks serialize cooperating repairs where available.
+HTTP origins without locks use a microtask. A failed pass retains work for
+one timed retry and subsequent scope access. Cold initialization checks
+unindexed registrations. Explicit deletion verifies ownership again before
+removing a payload. An obsolete path hash alone cannot authorize deletion.
+
+These operations do not form a transaction across localStorage keys or
+IndexedDB. Concurrent edits of one graph can still overwrite each other.
+A crash between writes, a lagging mirror, an older client that drops
+generation fields or a destination claimed by another draft can leave
+an unindexed graph. Recovery requires a surviving registration and graph.
+IndexedDB orphan collection still applies after its grace period. A
+conflicting destination stays with its committed owner. The registration
+adds a small quota cost at creation and rename. New writes can fail when
+there is insufficient space for metadata.
 
 ## Alternatives considered
 

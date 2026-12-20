@@ -191,7 +191,14 @@ export function createDraftRepair(
   }
   return {
     queue,
-    pending: (scope: string) => scopes.get(scope)?.batch,
+    trackWrite(
+      scope: string,
+      key: string,
+      entry: DraftEntryMeta,
+      created: boolean,
+    ) {
+      if (created || scopes.get(scope)?.batch.has(key)) queue(scope, key, entry)
+    },
     rearm(scope: string) {
       const repair = scopes.get(scope)
       if (repair) run(scope, repair)

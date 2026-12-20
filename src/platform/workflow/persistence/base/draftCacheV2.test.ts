@@ -530,6 +530,32 @@ describe('draftCacheV2', () => {
       expect(revertEntriesMetadata(current, equal)).toBe(current)
     })
 
+    it('checks destinations against earlier changes in the same pass', () => {
+      const initial = indexAt(100)
+      const second = upsertEntry(
+        initial,
+        'workflows/b.json',
+        { name: 'b', isTemporary: true, updatedAt: 90 },
+        10,
+        'second',
+      ).index
+      const target = {
+        name: 'destination',
+        isTemporary: true,
+        path: 'workflows/c.json',
+        updatedAt: 200,
+      }
+      const next = revertEntriesMetadata(
+        second,
+        new Map([
+          ['slot', target],
+          ['second', target],
+        ]),
+      )
+      expect(next.entries.slot.path).toBe(target.path)
+      expect(next.entries.second.path).toBe('workflows/b.json')
+    })
+
     it('never invents entries for keys the document dropped', () => {
       const base = indexAt(100)
       const repaired = revertEntriesMetadata(

@@ -595,33 +595,34 @@ describe('draft ownership during reconciliation', () => {
       }),
     )
   }
-  it.for([PATH_A, PATH_B])(
-    'only deletes the current owner after displacement (%s)',
-    async (path) => {
-      const store = useWorkflowDraftStoreV2()
-      store.saveDraft(PATH_A, GRAPH_A, META_A, { evict: false })
-      const lineage = { workflowId: 'workflow', lineageSeq: 3 }
-      store.setLineage(PATH_A, lineage)
-      const timestamp = readPayload(WORKSPACE, SLOT_A)!.updatedAt
-      store.moveDraft(PATH_A, PATH_B, 'beta')
-      publish(readIndex(WORKSPACE)!, empty())
-      expect(store.removeDraft(path)).toBe(true)
-      await Promise.resolve()
-      expect(store.getDraft(PATH_A)).toBeNull()
-      if (path === PATH_B) {
-        expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
-        expect(store.getDraft(PATH_B)).toBeNull()
-      } else {
-        expect(store.getDraft(PATH_B)).toMatchObject({
-          name: 'beta',
-          data: GRAPH_A,
-          updatedAt: timestamp,
-          lineage,
-        })
-        expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
-      }
-    },
-  )
+  async function removeAfterMove(path: string) {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A, { evict: false })
+    const lineage = { workflowId: 'workflow', lineageSeq: 3 }
+    store.setLineage(PATH_A, lineage)
+    const timestamp = readPayload(WORKSPACE, SLOT_A)!.updatedAt
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    publish(readIndex(WORKSPACE)!, empty())
+    expect(store.removeDraft(path)).toBe(true)
+    await Promise.resolve()
+    expect(store.getDraft(PATH_A)).toBeNull()
+    return { store, timestamp, lineage }
+  }
+  it('deletes a displaced draft by its current path', async () => {
+    const { store } = await removeAfterMove(PATH_B)
+    expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
+    expect(store.getDraft(PATH_B)).toBeNull()
+  })
+  it('keeps graph, lineage and protection when the obsolete path is deleted', async () => {
+    const { store, timestamp, lineage } = await removeAfterMove(PATH_A)
+    expect(store.getDraft(PATH_B)).toMatchObject({
+      name: 'beta',
+      data: GRAPH_A,
+      updatedAt: timestamp,
+      lineage,
+    })
+    expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
+  })
   it('reserves an unindexed renamed slot when the old path is reused', async () => {
     const store = useWorkflowDraftStoreV2()
     store.saveDraft(PATH_A, GRAPH_A, META_A)

@@ -322,6 +322,22 @@ describe('workflowDraftStoreV2 overwrite and rollback safety', () => {
     expect(store.getDraft(path)?.data).toBe('{"id":1}')
   })
 
+  it('does not undo a peer graph installed while index publication fails', () => {
+    const store = useWorkflowDraftStoreV2()
+    const path = 'workflows/raced.json'
+    const slot = StorageKeys.draftPayload(path, 'personal')
+    const replacement = JSON.stringify({ data: '{"peer":1}', updatedAt: 123 })
+    storage.writeError = (key) => {
+      if (key !== StorageKeys.draftIndex('personal')) return null
+      storage.map.set(slot, replacement)
+      return quotaError()
+    }
+    expect(
+      store.saveDraft(path, '{}', { name: 'draft', isTemporary: true }),
+    ).toBe(false)
+    expect(storage.getItem(slot)).toBe(replacement)
+  })
+
   it('restores exact orphan bytes when a fresh-index checkpoint fails', () => {
     const store = useWorkflowDraftStoreV2()
     const meta = { name: 'target', isTemporary: false }

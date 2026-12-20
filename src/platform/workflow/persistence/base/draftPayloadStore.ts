@@ -299,14 +299,18 @@ function acceptDelete(
   updatedAt: number,
   generation?: string,
 ): void {
+  if (typeof updatedAt !== 'number') return
   const live = mirror.get(id)
   if (generation && live && live.generation !== generation) return
   recordDelete(id, updatedAt, generation)
   const pending = remoteUnconfirmed.get(id)
   if (pending && pending.payload.updatedAt <= updatedAt)
     remoteUnconfirmed.delete(id)
-  const current = mirror.get(id)
-  if (current && current.updatedAt <= updatedAt) dropMirror(id)
+  if (live && live.updatedAt <= updatedAt) dropMirror(id)
+  pruneLegacyCopies(id, updatedAt)
+}
+
+function pruneLegacyCopies(id: string, updatedAt: number) {
   const copies = retainedLegacyCopies.get(id)
   if (copies) {
     removeCopiesUpTo(copies, updatedAt)
@@ -727,8 +731,7 @@ function applyMessage(message: DraftPayloadMessage): void {
       applyRemoteSettled(message.id, message.updatedAt, message.writer)
       return
     case 'delete':
-      if (typeof message.updatedAt === 'number')
-        acceptDelete(message.id, message.updatedAt, message.generation)
+      acceptDelete(message.id, message.updatedAt, message.generation)
       return
     case 'evict':
       if (isPayload(message.payload)) applyEviction(message.id, message.payload)
