@@ -172,6 +172,32 @@ synchronously whether recovery is certain.
   localStorage rescue copy. A transaction error the browser reports as `null`
   is replaced by a named `DOMException`.
 
+### Shared index and draft ownership
+
+Every slot mutation starts from the persisted index for the current subject,
+workspace and project. A missing key permits creation. An unreadable index
+blocks mutation. A localStorage overwrite writes metadata first and rolls
+it back on payload failure only if the published index still matches. New
+slots and IndexedDB mirror writes stage the payload first. Failed index
+publication restores the previous bytes or cancels the staged mirror write.
+
+Recovery protection stays with the graph and is also recorded in the index.
+An absent index flag requires consulting the payload. Agent lineage can
+change without a graph edit. Subject-scoped fallback writes read the payload
+and IndexedDB writes consult the mirror. An unscoped localStorage writer can
+reuse its last successful overwrite metadata until a local payload mutation,
+storage event, identity change or reset invalidates it.
+
+Concurrent renderers can publish different additions from the same index.
+Where Web Locks are available, live tabs recheck new slots and entries
+displaced by competing insertions under a per-scope lock. Repair requires
+a matching payload timestamp and an unclaimed path and slot. The lock
+serializes repairs only. Synchronous writes, including unload checkpoints,
+remain outside it. Concurrent edits to the same draft can still overwrite
+one another. Closing all writers before reconciliation can leave an
+unindexed payload. Cold fallback cleanup retains valid unindexed payloads
+because another tab may still be publishing the index.
+
 ## Alternatives considered
 
 - Compress payloads in localStorage. Rejected: about 2x headroom, and native
