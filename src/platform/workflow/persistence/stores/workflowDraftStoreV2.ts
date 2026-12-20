@@ -493,18 +493,31 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         ? { key: first, owner }
         : null
     }
-    // An unindexed slot may still hold a displaced or in-flight graph. One of
-    // the same path is superseded rather than left to be restored later.
     for (let i = 0; ; i++) {
       const key = i === 0 ? first : first + ':' + path + ':' + i
-      if (Object.hasOwn(index.entries, key)) continue
-      const owner = readRegistration(scope, key)
-      if (owner === undefined) return null
-      if (owner?.path === path) return { key, owner }
-      const free = owner ? false : slotEmpty(scope, key)
-      if (free === undefined) return null
-      if (free) return { key, owner }
+      const claim = claimUnindexedSlot(scope, index, key, path)
+      if (claim !== false) return claim
     }
+  }
+
+  /**
+   * An unindexed slot may still hold a displaced or in-flight graph. One of
+   * the same path is superseded rather than left to be restored later.
+   * Returns false to try the next slot and null when storage is unreadable.
+   */
+  function claimUnindexedSlot(
+    scope: string,
+    index: DraftIndexV2,
+    key: string,
+    path: string,
+  ) {
+    if (Object.hasOwn(index.entries, key)) return false
+    const owner = readRegistration(scope, key)
+    if (owner === undefined) return null
+    if (owner) return owner.path === path && { key, owner }
+    const free = slotEmpty(scope, key)
+    if (free === undefined) return null
+    return free && { key, owner }
   }
 
   function slotEmpty(scope: string, key: string) {
