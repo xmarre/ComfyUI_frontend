@@ -172,6 +172,51 @@ synchronously whether recovery is certain.
   localStorage rescue copy. A transaction error the browser reports as `null`
   is replaced by a named `DOMException`.
 
+### Shared index and draft ownership
+
+Every slot mutation starts from the persisted index for the current subject,
+workspace and project. A missing key permits creation. An unreadable index
+blocks mutation. A localStorage overwrite writes metadata first and rolls
+it back on payload failure only if the published index still matches. New
+slots and IndexedDB mirror writes stage the payload first. Failed index
+publication restores the previous bytes or cancels the staged mirror write.
+
+Recovery protection stays with the graph and is also recorded in the index.
+An absent index flag requires consulting the payload. Agent lineage can
+change without a graph edit. Subject-scoped fallback writes read the payload
+and IndexedDB writes consult the mirror. An unscoped localStorage writer can
+reuse its last successful overwrite metadata until a local payload mutation,
+storage event, identity change or reset invalidates it.
+
+A new allocation gets a random generation shared by the entry and graph.
+A small localStorage registration per scope and slot records the generation,
+path, name, temporary status and revisions. Creation and rename publish
+the registration before the shared index and conditionally restore the
+previous registration on failure. A rename retains the graph timestamp
+and advances the metadata revision. An ordinary edit retains the generation
+and updates the graph and index without rewriting the registration.
+Legacy drafts acquire a generation on their next graph save. Unindexed
+legacy payloads without proof of ownership are left intact.
+
+A stale index publication can displace an entry or revert a rename. Active
+stores coalesce observations by slot and check the current registration,
+payload and destination before publishing a repair. Equal revisions keep
+the committed entry. Web Locks serialize cooperating repairs where available.
+HTTP origins without locks use a microtask. A failed pass retains work for
+one timed retry and subsequent scope access. Cold initialization checks
+unindexed registrations. Explicit deletion verifies ownership again before
+removing a payload. An obsolete path hash alone cannot authorize deletion.
+
+These operations do not form a transaction across localStorage keys or
+IndexedDB. Concurrent edits of one graph can still overwrite each other.
+A crash between writes, a lagging mirror, an older client that drops
+generation fields or a destination claimed by another draft can leave
+an unindexed graph. Recovery requires a surviving registration and graph.
+IndexedDB orphan collection still applies after its grace period. A
+conflicting destination stays with its committed owner. The registration
+adds a small quota cost at creation and rename. New writes can fail when
+there is insufficient space for metadata.
+
 ## Alternatives considered
 
 - Compress payloads in localStorage. Rejected: about 2x headroom, and native
