@@ -223,7 +223,36 @@ export function readIndexSnapshot(
     if (!result.ok) return null
     if (result.value === null) return undefined
 
-    const parsed = JSON.parse(result.value)
+    return parseDraftIndex(result.value)
+  } catch {
+    return null
+  }
+}
+
+/** A writer that both added and lost slots may have raced a second insert. */
+export function displacedEntries(workspaceId: string, event: StorageEvent) {
+  if (
+    event.key !== draftIndexKey(workspaceId) ||
+    !event.oldValue ||
+    !event.newValue
+  )
+    return []
+  const before = parseDraftIndex(event.oldValue)
+  const after = parseDraftIndex(event.newValue)
+  if (
+    !before ||
+    !after ||
+    !after.order.some((key) => !Object.hasOwn(before.entries, key))
+  )
+    return []
+  return Object.entries(before.entries).filter(
+    ([key]) => !Object.hasOwn(after.entries, key),
+  )
+}
+
+function parseDraftIndex(raw: string) {
+  try {
+    const parsed: unknown = JSON.parse(raw)
     if (!isDraftIndexV2(parsed)) return null
 
     return sanitizeIndexEntries(parsed)
@@ -353,6 +382,7 @@ export function deletePayload(workspaceId: string, draftKey: string): boolean {
     return true
   }
   const prefix = localDraftPayloadPrefix(workspaceId)
+  localPayloadRevision++
   return prefix !== null && safeLocalStorage.remove(`${prefix}${draftKey}`).ok
 }
 
@@ -434,6 +464,7 @@ export function measureLocalStorage(): LocalStorageUsage | null {
 export function deleteOrphanPayloads(
   workspaceId: string,
   indexKeys: Set<string>,
+  { preserveValid = false } = {},
 ): number {
   const payloadKeys = getPayloadKeys(workspaceId)
   let deleted = 0
@@ -441,7 +472,8 @@ export function deleteOrphanPayloads(
   for (const key of payloadKeys) {
     // A valid unindexed payload may be between the two writes of a new
     // draft. A cold reader cannot prove it was abandoned.
-    if (indexKeys.has(key) || readPayload(workspaceId, key)) continue
+    if (indexKeys.has(key) || (preserveValid && readPayload(workspaceId, key)))
+      continue
     const latest = readIndexSnapshot(workspaceId)
     if (latest === null || (latest && Object.hasOwn(latest.entries, key)))
       continue

@@ -220,3 +220,122 @@ describe('workflowDraftStoreV2 across two live tabs', () => {
     expect(countPayloadWrites()).toBe(0)
   })
 })
+
+describe('shared draft index mutations', () => {
+  const lineage = { workflowId: 'wf-a', lineageSeq: 7 }
+
+  function publishTemporaryDraft() {
+    const current = readIndex(WORKSPACE)!
+    const updatedAt = Date.now()
+    const { index } = upsertEntry(current, PATH_B, {
+      name: 'beta',
+      isTemporary: true,
+      updatedAt,
+    })
+    expect(
+      writePayload(WORKSPACE, hashPath(PATH_B), { data: GRAPH_C, updatedAt }),
+    ).toBe(true)
+    expect(writeIndex(WORKSPACE, index)).toBe(true)
+  }
+
+  it.each(['touch', 'remove', 'rename', 'tryRename', 'save', 'prune'])(
+    'keeps another tab’s new temporary draft across %s and a cold read',
+    (operation) => {
+      const store = useWorkflowDraftStoreV2()
+      expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+      publishTemporaryDraft()
+      switch (operation) {
+        case 'touch':
+          store.markDraftUsed(PATH_A)
+          break
+        case 'remove':
+          expect(store.removeDraft(PATH_A)).toBe(true)
+          break
+        case 'rename':
+          store.moveDraft(PATH_A, PATH_C, 'gamma')
+          break
+        case 'tryRename':
+          expect(store.tryMoveDraft(PATH_A, PATH_C, 'gamma')).toBe(true)
+          break
+        case 'save':
+          expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+          break
+        case 'prune':
+          localStorage.removeItem(PAYLOAD_PREFIX + SLOT_A)
+          expect(store.getDraft(PATH_A)).toBeNull()
+      }
+      store.reset()
+      expect(store.getDraft(PATH_B)).toMatchObject({
+        data: GRAPH_C,
+        isTemporary: true,
+      })
+    },
+  )
+
+  it('refuses to rename over another tab’s temporary graph', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publishTemporaryDraft()
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_C)
+  })
+
+  it.each([undefined, 2])(
+    'keeps a payload-only confirmation after previously observing sequence %s',
+    (lineageSeq) => {
+      const store = useWorkflowDraftStoreV2()
+      if (lineageSeq) store.setLineage(PATH_A, { ...lineage, lineageSeq })
+      store.saveDraft(PATH_A, GRAPH_A, META_A)
+      expect(store.getDraft(PATH_A)?.lineage?.lineageSeq).toBe(lineageSeq)
+      const previous = readPayload(WORKSPACE, SLOT_A)!
+      writePayload(WORKSPACE, SLOT_A, { ...previous, lineage })
+      expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+      expect(readPayload(WORKSPACE, SLOT_A)?.lineage).toEqual(lineage)
+    },
+  )
+
+  it('keeps checkpoint protection when opening and autosaving after a peer checkpoint', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const index = readIndex(WORKSPACE)!
+    index.entries[SLOT_A].protectedFromEviction = true
+    writeIndex(WORKSPACE, index)
+    writePayload(WORKSPACE, SLOT_A, {
+      ...readPayload(WORKSPACE, SLOT_A)!,
+      protectedFromEviction: true,
+    })
+    store.markDraftUsed(PATH_A)
+    expect(readIndex(WORKSPACE)?.entries[SLOT_A].protectedFromEviction).toBe(
+      true,
+    )
+    store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)
+    expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
+  })
+
+  it('leaves a valid payload between publication and the index commit intact', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writePayload(WORKSPACE, hashPath(PATH_B), {
+      data: GRAPH_C,
+      updatedAt: Date.now(),
+    })
+    store.reset()
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    expect(readPayload(WORKSPACE, hashPath(PATH_B))?.data).toBe(GRAPH_C)
+  })
+
+  it('does not republish a removed entry on a stale touch or rename', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writeIndex(WORKSPACE, {
+      v: 2,
+      entries: {},
+      order: [],
+      updatedAt: Date.now(),
+    })
+    store.markDraftUsed(PATH_A)
+    store.moveDraft(PATH_A, PATH_C, 'gamma')
+    expect(readIndex(WORKSPACE)?.order).toEqual([])
+  })
+})

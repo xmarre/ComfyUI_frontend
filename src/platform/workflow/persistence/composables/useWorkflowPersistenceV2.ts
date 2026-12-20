@@ -233,7 +233,7 @@ export function useWorkflowPersistenceV2() {
       draftState.extra?.ds,
     )
 
-  const persistCurrentWorkflow = ({ evict = true, force = false } = {}) => {
+  function captureTarget() {
     if (draftStore.isPersistencePaused() || !workflowPersistenceEnabled.value)
       return
     if (isWorkflowStorageTransitioning() || isProjectSwitching()) return
@@ -244,6 +244,45 @@ export function useWorkflowPersistenceV2() {
     if (activeWorkflow.graph && activeWorkflow.graph !== useApp().rootGraph)
       return
 
+    return activeWorkflow
+  }
+
+  function reclaimAndRetry(
+    activeWorkflow: ComfyWorkflow,
+    scope: string,
+    draftKey: string,
+    cacheKey: string,
+  ) {
+    const workflowPath = activeWorkflow.path
+    const transitionVersion = authTransitionVersion
+    const isCurrent = () =>
+      !disposed &&
+      authTransitionVersion === transitionVersion &&
+      workflowStore.activeWorkflow === activeWorkflow &&
+      workflowStore.getWorkflowByPath(workflowPath) === activeWorkflow &&
+      activeWorkflow.path === workflowPath &&
+      draftStore.getScope() === scope &&
+      projectWorkflowDraftKey(activeWorkflow) === draftKey
+    reclaiming = true
+    void draftStore
+      .reclaimDraftSpace({
+        path: draftKey,
+        policy: createDraftEvictionPolicy(workflowStore),
+        isCurrent,
+      })
+      .then((reclaimed) => {
+        if (!reclaimed || !isCurrent()) return
+        persistenceRetryAfterByPath.delete(cacheKey)
+        persistCurrentWorkflow()
+      })
+      .finally(() => {
+        reclaiming = false
+      })
+  }
+
+  const persistCurrentWorkflow = ({ evict = true, force = false } = {}) => {
+    const activeWorkflow = captureTarget()
+    if (!activeWorkflow) return
     const scope = draftStore.getScope()
     if (scope !== persistenceScope) {
       clearPersistenceTracking()
@@ -285,30 +324,7 @@ export function useWorkflowPersistenceV2() {
       )
       notifyDraftSaveFailure()
       if (!evict || reclaiming || draftPayloadStorage() !== 'indexedDB') return
-      const transitionVersion = authTransitionVersion
-      const isCurrent = () =>
-        !disposed &&
-        authTransitionVersion === transitionVersion &&
-        workflowStore.activeWorkflow === activeWorkflow &&
-        workflowStore.getWorkflowByPath(workflowPath) === activeWorkflow &&
-        activeWorkflow.path === workflowPath &&
-        draftStore.getScope() === scope &&
-        projectWorkflowDraftKey(activeWorkflow) === draftKey
-      reclaiming = true
-      void draftStore
-        .reclaimDraftSpace({
-          path: draftKey,
-          policy: createDraftEvictionPolicy(workflowStore),
-          isCurrent,
-        })
-        .then((reclaimed) => {
-          if (!reclaimed || !isCurrent()) return
-          persistenceRetryAfterByPath.delete(cacheKey)
-          persistCurrentWorkflow()
-        })
-        .finally(() => {
-          reclaiming = false
-        })
+      reclaimAndRetry(activeWorkflow, scope, draftKey, cacheKey)
       return
     }
 

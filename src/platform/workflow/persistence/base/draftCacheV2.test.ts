@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  adoptContendedSlot,
+  restoreMissingSlots,
   createEmptyIndex,
   getEntryByPath,
   getMostRecentKey,
@@ -10,11 +10,9 @@ import {
   removeEntry,
   removeKeys,
   removeOrphanedEntries,
-  resolveDraftKey,
   touchOrder,
   upsertEntry,
 } from './draftCacheV2'
-import type { DraftIndexV2 } from './draftTypes'
 import { hashPath } from './hashUtil'
 
 describe('draftCacheV2', () => {
@@ -297,63 +295,53 @@ describe('draftCacheV2', () => {
     })
   })
 
-  describe('adoptContendedSlot', () => {
-    function indexWith(path: string, name: string): DraftIndexV2 {
-      return upsertEntry(createEmptyIndex(), path, {
-        name,
-        isTemporary: false,
-        updatedAt: 1000,
-      }).index
-    }
+  describe('restoreMissingSlots', () => {
+    const path = 'workflows/a.json'
+    const entry = { path, name: 'a', isTemporary: true, updatedAt: 10 }
+    const batch = new Map([['slot', entry]])
+    const read = () => ({ data: '{}', updatedAt: 10 })
 
-    it('leaves an uncontended index untouched', () => {
-      const cached = indexWith('workflows/a.json', 'a')
-
-      expect(adoptContendedSlot(cached, cached, 'workflows/a.json')).toBe(
-        cached,
-      )
-      expect(adoptContendedSlot(cached, null, 'workflows/a.json')).toBe(cached)
-      expect(
-        adoptContendedSlot(cached, createEmptyIndex(), 'workflows/a.json'),
-      ).toBe(cached)
-    })
-
-    it('hands a renamed-into slot to the path that holds it', () => {
-      const cached = indexWith('workflows/a.json', 'a')
-      const stored = moveEntry(
-        cached,
-        'workflows/a.json',
-        'workflows/b.json',
-        'b',
-      )!.index
-
-      const adopted = adoptContendedSlot(cached, stored, 'workflows/a.json')
-
-      const slot = hashPath('workflows/a.json')
-      expect(adopted.entries[slot]).toMatchObject({ path: 'workflows/b.json' })
-      expect(getEntryByPath(adopted, 'workflows/a.json')).toBeNull()
-      // So the next write for the old path allocates somewhere else.
-      expect(resolveDraftKey(adopted, 'workflows/a.json')).not.toBe(slot)
-      expect(adopted.order).toContain(slot)
-    })
-
-    it('adopts a slot the cached index has never seen', () => {
-      const stored = moveEntry(
-        indexWith('workflows/a.json', 'a'),
-        'workflows/a.json',
-        'workflows/b.json',
-        'b',
-      )!.index
-
-      const adopted = adoptContendedSlot(
+    it('recovers a simultaneous insert without replacing the winning writer', () => {
+      const current = upsertEntry(
         createEmptyIndex(),
-        stored,
-        'workflows/a.json',
-      )
+        'workflows/b.json',
+        entry,
+        10,
+        'other',
+      ).index
+      const restored = restoreMissingSlots(current, batch, read)
+      expect(restored.order).toEqual(['other', 'slot'])
+      expect(getEntryByPath(restored, path)).toEqual(entry)
+    })
 
-      const slot = hashPath('workflows/a.json')
-      expect(adopted.entries[slot]).toMatchObject({ path: 'workflows/b.json' })
-      expect(adopted.order).toEqual([slot])
+    it('does not reassign a renamed slot or a path moved to a different slot', () => {
+      const moved = upsertEntry(
+        createEmptyIndex(),
+        'workflows/b.json',
+        entry,
+        10,
+        'slot',
+      ).index
+      const reused = upsertEntry(
+        createEmptyIndex(),
+        path,
+        entry,
+        10,
+        'other',
+      ).index
+      expect(restoreMissingSlots(moved, batch, read)).toBe(moved)
+      expect(restoreMissingSlots(reused, batch, read)).toBe(reused)
+    })
+
+    it('ignores deleted and superseded payloads', () => {
+      const current = createEmptyIndex()
+      expect(restoreMissingSlots(current, batch, () => null)).toBe(current)
+      expect(
+        restoreMissingSlots(current, batch, () => ({
+          ...read(),
+          updatedAt: 11,
+        })),
+      ).toBe(current)
     })
   })
 
