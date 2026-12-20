@@ -116,6 +116,37 @@ defects:
   `mirror/finalize-14897-20261220`, preserved unmodified in this tree.
 - `FINALIZE-14897.md` retained from the finalize review.
 
+## Publication record
+
+- Production PR head: `6f33ae6e23c0f5eaa641bceb4615ba93f6a6d2c9`
+  (tree `1013fc86f0d12cb143c085e9cbcb0e6df7b6a217`, one commit on
+  `39dabadfd7f0`, original author and co-author trailer intact), published
+  2026-12-20 with an explicit `--force-with-lease` against the verified old
+  head `aace5f9bce6f`.
+- Mirror evidence chain: `341a03aad6` (reproduction + findings),
+  `95ec31c85d` (fix + regression tests), `ca97889295` (browser harness,
+  evidence, perf probe), `a5b1b86eb9` (complexity refactor),
+  `9c6e47eafe` (re-arm regression), `097ddea2fe` (hostile review),
+  final handoff commit = branch tip.
+- Overlay stack pointer: `mirror/stack-crosstab-20261220` (main `c487998a` +
+  production head + overlays #10841, #24637, #24636, #24731, #24765, #24766,
+  #25020 cherry-picked in order): tree `8c0ec28eb83e4d991b97a589cbe8de6bcd697056`,
+  clean picks, stack typecheck pass, 986/987 on the integrated workflow sets
+  (one pre-existing environment flake also failing on the untouched baseline).
+  The method reproduces the previously verified tree `4e4b302b118b` when the
+  original head is substituted, confirming comparability.
+- Upstream CI on the new head shows only the automatically triggered external
+  checks (Socket Security, cla-assistant: pass; CodeRabbit: skipping). The
+  repository CI workflows have not executed; they require upstream
+  maintainer action before running on this fork PR.
+
+Gate note: the repository `pre-push` hook computes its audit base from the
+fork's stale `main` (`5782b78ab72f`), which audits thousands of unrelated
+files. The gate was therefore executed manually against the correct base
+(`39dabadfd7f0`) in both configurations (plain and `--diff-file`), all exit 0,
+with depcruise, knip, ESLint, oxfmt, `check:generated` and both typechecks run
+against the exact published tree.
+
 ## Real-browser concurrency results (Chromium 158, system Chrome, Playwright)
 
 Harness: `tools/crosstab-harness/` (mirror-branch test tool). Two origins, one
