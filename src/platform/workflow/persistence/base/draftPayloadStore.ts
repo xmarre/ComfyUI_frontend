@@ -924,7 +924,7 @@ async function migrateLegacyScope(
     const previous = safeLocalStorage.getItem(v3Key)
     const raw = JSON.stringify(index)
     const written = safeLocalStorage.write(v3Key, raw)
-    if (written.result === 'quota-exceeded' && migrationLocks())
+    if (written.result === 'quota-exceeded' && draftLocks())
       return {
         key: v3Key,
         written: raw,
@@ -1659,12 +1659,12 @@ async function openIndexedDbDraftBackend(): Promise<DraftPayloadBackend> {
   }
 }
 
-function migrationLocks(): LockManager | undefined {
+export function draftLocks(): LockManager | undefined {
   return typeof navigator === 'undefined' ? undefined : navigator.locks
 }
 
 function withMigrationLock<T>(run: () => Promise<T>): Promise<T> {
-  const locks = migrationLocks()
+  const locks = draftLocks()
   return locks ? locks.request(MIGRATION_LOCK, run) : run()
 }
 
@@ -1710,7 +1710,7 @@ async function hydrate(
     const hadIndex = safeLocalStorage
       .keys()
       .some((key) => key.startsWith(StorageKeys.prefixes.draftIndexV3))
-    if (!hadIndex && !migrationLocks())
+    if (!hadIndex && !draftLocks())
       return { migrated: false, hadIndexedDbIndex: false }
     const ok = await migrateLocalStorageDrafts(opened, !hadIndex).catch(
       (error: unknown) => {
