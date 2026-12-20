@@ -70,21 +70,33 @@ export function revertEntriesMetadata(
   index: DraftIndexV2,
   observed: ReadonlyMap<string, DraftEntryMeta>,
 ): DraftIndexV2 {
-  const entriesByKey: Partial<Record<string, DraftEntryMeta>> = index.entries
+  const occupied = new Set(
+    Object.values(index.entries).map((entry) => entry.path),
+  )
+  const waiting = new Map<string, string>()
+  const keys = [...observed.keys()]
   let entries: Record<string, DraftEntryMeta> | undefined
-  for (const [key, entry] of observed) {
-    const stored = entriesByKey[key]
-    if (!stored || entry.updatedAt <= stored.updatedAt) continue
-    if (stored.generation !== entry.generation) continue
+  // A move may free a destination skipped earlier. Revisit only that waiter.
+  // Cycles stay with the committed owners.
+  for (const key of keys) {
+    const entry = observed.get(key)!
+    const stored = index.entries[key]
     if (
-      stored.path !== entry.path &&
-      Object.values(entries ?? index.entries).some(
-        (other) => other.path === entry.path,
-      )
+      !stored ||
+      entry.updatedAt <= stored.updatedAt ||
+      stored.generation !== entry.generation
     )
       continue
+    if (stored.path !== entry.path && occupied.has(entry.path)) {
+      if (!waiting.has(entry.path)) waiting.set(entry.path, key)
+      continue
+    }
     entries ??= { ...index.entries }
     entries[key] = entry
+    occupied.delete(stored.path)
+    occupied.add(entry.path)
+    const released = waiting.get(stored.path)
+    if (released) keys.push(released)
   }
   if (!entries) return index
   return { v: 2, updatedAt: Date.now(), order: index.order, entries }

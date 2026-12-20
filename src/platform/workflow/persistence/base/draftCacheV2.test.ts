@@ -556,6 +556,32 @@ describe('draftCacheV2', () => {
       expect(next.entries.second.path).toBe('workflows/b.json')
     })
 
+    it('resolves a chain even when the occupied destination moves last', () => {
+      const initial = indexAt(100)
+      const second = upsertEntry(
+        initial,
+        'workflows/b.json',
+        { name: 'b', isTemporary: true, updatedAt: 90 },
+        10,
+        'second',
+      ).index
+      const moved = {
+        name: 'destination',
+        isTemporary: true,
+        path: 'workflows/c.json',
+        updatedAt: 200,
+      }
+      const next = revertEntriesMetadata(
+        second,
+        new Map([
+          ['slot', { ...moved, path: 'workflows/b.json' }],
+          ['second', moved],
+        ]),
+      )
+      expect(next.entries.slot.path).toBe('workflows/b.json')
+      expect(next.entries.second.path).toBe('workflows/c.json')
+    })
+
     it('never invents entries for keys the document dropped', () => {
       const base = indexAt(100)
       const repaired = revertEntriesMetadata(

@@ -623,6 +623,32 @@ describe('draft ownership during reconciliation', () => {
     })
     expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
   })
+  it('recovers a legacy rename whose earlier metadata is newer than its graph', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const original = upsertEntry(empty(), PATH_A, {
+      ...META_A,
+      updatedAt: 11,
+    }).index
+    writePayload(WORKSPACE, SLOT_A, { updatedAt: 5, data: GRAPH_A })
+    writeIndex(WORKSPACE, original)
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    publish(readIndex(WORKSPACE)!, empty())
+    await Promise.resolve()
+    expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_A)
+  })
+
+  it('falls back to the lockless pass when the lock request rejects', async () => {
+    vi.stubGlobal('navigator', {
+      locks: { request: () => Promise.reject(new Error('unavailable')) },
+    })
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publish(readIndex(WORKSPACE)!, empty())
+    await vi.waitFor(() =>
+      expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A),
+    )
+  })
+
   it('reserves an unindexed renamed slot when the old path is reused', async () => {
     const store = useWorkflowDraftStoreV2()
     store.saveDraft(PATH_A, GRAPH_A, META_A)

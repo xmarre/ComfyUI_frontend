@@ -112,7 +112,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     | undefined
   useEventListener('storage', (event) => {
     lastLocalWrite = undefined
-    if (!isStorageAvailable() || !isDraftPayloadStoreReady()) return
+    if (!isDraftPayloadStoreReady()) return
     const scope = currentWorkspaceId()
     if (!scopeTokens.has(scope)) return
     const { removed, reverted } = draftIndexRegressions(scope, event)
@@ -945,6 +945,13 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   ) {
     const key = result.oldKey
     const entry = result.index.entries[key]
+    // Older clients advanced metadata on every move without recording
+    // the graph revision. Capture it while the source still owns the slot.
+    if (!entry.generation) {
+      const graph = readPayload(scope, key)
+      if (graph?.generation) return false
+      if (graph) entry.payloadUpdatedAt = graph.updatedAt
+    }
     const before = readRegistration(scope, key)
     if (
       before === undefined ||

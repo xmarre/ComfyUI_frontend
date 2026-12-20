@@ -1,0 +1,54 @@
+
+ RUN  v5.0.5 /workspace/scratch/50144856fb8d/work
+
+ ❯ |frontend| src/platform/workflow/persistence/base/draftCacheV2.test.ts (33 tests | 1 failed | 32 skipped) 40ms
+   ❯ draftCacheV2 (33)
+     ❯ revertEntriesMetadata (5)
+       × resolves a chain even when the occupied destination moves last 32ms
+ ❯ |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts (40 tests | 1 failed | 38 skipped) 1492ms
+   ❯ draft ownership during reconciliation (10)
+     × recovers a legacy rename whose earlier metadata is newer than its graph 31ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/base/draftCacheV2.test.ts > draftCacheV2 > revertEntriesMetadata > resolves a chain even when the occupied destination moves last
+AssertionError: expected 'workflows/a.json' to be 'workflows/b.json' // Object.is equality
+
+Expected: "workflows/b.json"
+Received: "workflows/a.json"
+
+ ❯ src/platform/workflow/persistence/base/draftCacheV2.test.ts:564:38
+    562|       const moved={name:'destination',isTemporary:true,path:'workflows…
+    563|       const next=revertEntriesMetadata(second,new Map([['slot',{...mov…
+    564|       expect(next.entries.slot.path).toBe('workflows/b.json')
+       |                                      ^
+    565|       expect(next.entries.second.path).toBe('workflows/c.json')
+    566|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > draft ownership during reconciliation > recovers a legacy rename whose earlier metadata is newer than its graph
+AssertionError: expected undefined to be '{"nodes":["a"]}' // Object.is equality
+
+- Expected:
+"{\"nodes\":[\"a\"]}"
+
++ Received:
+undefined
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:634:42
+    632|     publish(readIndex(WORKSPACE)!,empty())
+    633|     await Promise.resolve()
+    634|     expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_A)
+       |                                          ^
+    635|   })
+    636|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  2 failed | 1 passed | 70 skipped (73)
+   Start at  23:02:07
+   Duration  3.36s (setup 36%, tests 34%, environment 15%, transform 7%, import 6%, worker 2%)
+
