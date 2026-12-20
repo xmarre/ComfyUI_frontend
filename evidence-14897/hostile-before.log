@@ -1,0 +1,152 @@
+
+ RUN  v5.0.5 /home/user/own
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts (6 tests | 5 failed) 1135ms
+   ❯ mixed-version clients (2)
+     × HX1: a draft last written by a client without generations can be deleted 48ms
+     × HX2: deleting a displaced legacy draft is not undone by queued repair 26ms
+   ❯ same path in two tabs (2)
+     × HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader 90ms
+   ❯ generation disagreement (2)
+     × HX5: a displaced draft whose graph an older client rewrote is recovered 46ms
+     × HX6: two same-path allocations that interleaved still save, read and delete 25ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX1: a draft last written by a client without generations can be deleted
+AssertionError: expected { removed: false, …(2) } to deeply equal { removed: true, paths: [], …(1) }
+
+- Expected
++ Received
+
+  {
+-   "paths": [],
+-   "payload": null,
+-   "removed": true,
++   "paths": [
++     "workflows/a.json",
++   ],
++   "payload": {
++     "data": "{\"a\":\"legacy\"}",
++     "isModified": true,
++     "persistenceEpoch": null,
++     "updatedAt": 1797806652284,
++   },
++   "removed": false,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:135:8
+    133|     const removed = store.removeDraft(A)
+    134|     expect({ removed, paths: paths(), payload: readPayload(WS, hashPat…
+    135|       .toEqual({ removed: true, paths: [], payload: null })
+       |        ^
+    136|   })
+    137|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX2: deleting a displaced legacy draft is not undone by queued repair
+AssertionError: expected { removed: true, paths: [ …(2) ] } to deeply equal { removed: true, …(1) }
+
+- Expected
++ Received
+
+  {
+    "paths": [
++     "workflows/a.json",
+      "workflows/other.json",
+    ],
+    "removed": true,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:147:41
+    145|     release()
+    146|     await settle()
+    147|     expect({ removed, paths: paths() }).toEqual({
+       |                                         ^
+    148|       removed,
+    149|       paths: ['workflows/other.json'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > same path in two tabs > HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader
+AssertionError: expected { owners: 1, resurrected: null, …(1) } to deeply equal { owners: 1, resurrected: null, …(1) }
+
+- Expected
++ Received
+
+  {
+    "coldPaths": [
++     "workflows/a.json",
+      "workflows/other.json",
+    ],
+    "owners": 1,
+    "resurrected": null,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:173:57
+    171|     const resurrected = cold.getDraft(A)?.data ?? null
+    172|     await settle()
+    173|     expect({ owners, resurrected, coldPaths: paths() }).toEqual({
+       |                                                         ^
+    174|       owners: 1,
+    175|       resurrected: null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX5: a displaced draft whose graph an older client rewrote is recovered
+AssertionError: expected null to be '{"a":"legacy"}' // Object.is equality
+
+- Expected:
+"{\"a\":\"legacy\"}"
+
++ Received:
+null
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:208:50
+    206|     publish(readIndex(WS)!, staleInsert(createEmptyIndex(), 'workflows…
+    207|     await settle()
+    208|     expect(otherTab().getDraft(A)?.data ?? null).toBe('{"a":"legacy"}')
+       |                                                  ^
+    209|   })
+    210|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX6: two same-path allocations that interleaved still save, read and delete
+AssertionError: expected { read: null, saved: false, …(3) } to deeply equal { read: '{"v":"competing"}', …(4) }
+
+- Expected
++ Received
+
+  {
+-   "after": "{\"v\":\"next\"}",
+-   "paths": [],
+-   "read": "{\"v\":\"competing\"}",
+-   "removed": true,
+-   "saved": true,
++   "after": null,
++   "paths": [
++     "workflows/a.json",
++   ],
++   "read": null,
++   "removed": false,
++   "saved": false,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:239:61
+    237|     const after = cold.getDraft(A, { fresh: true })?.data ?? null
+    238|     const removed = cold.removeDraft(A)
+    239|     expect({ read, saved, after, removed, paths: paths() }).toEqual({
+       |                                                             ^
+    240|       read: '{"v":"competing"}',
+    241|       saved: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 1 passed (6)
+   Start at  22:44:10
+   Duration  2.16s (tests 56%, setup 22%, environment 11%, import 7%, transform 4%)
+

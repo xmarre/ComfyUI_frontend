@@ -1,0 +1,34 @@
+
+ RUN  v5.0.5 /home/user/xt-audit
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts (6 tests | 1 failed) 1683ms
+   ❯ generation disagreement (2)
+     × HX5: a displaced draft whose graph an older client rewrote is recovered 49ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX5: a displaced draft whose graph an older client rewrote is recovered
+AssertionError: expected null to be '{"a":"legacy"}' // Object.is equality
+
+- Expected:
+"{\"a\":\"legacy\"}"
+
++ Received:
+null
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:213:50
+    211|     publish(readIndex(WS)!, staleInsert(createEmptyIndex(), 'workflows…
+    212|     await settle()
+    213|     expect(otherTab().getDraft(A)?.data ?? null).toBe('{"a":"legacy"}')
+       |                                                  ^
+    214|   })
+    215|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  22:51:39
+   Duration  3.67s (tests 49%, setup 24%, transform 12%, environment 11%, import 5%)
+

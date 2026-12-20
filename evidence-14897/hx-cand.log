@@ -1,0 +1,782 @@
+Scope: all 34 workspace projects
+✓ Lockfile passes supply-chain policies (verified 3h ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+. prepare$ (pnpm exec husky || true) && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true) && pnpm build:packages
+. prepare: $ node node_modules/vue-tsc/bin/vue-tsc.js -b tsconfig.packages.json
+. prepare: packages/shared-frontend-utils/src/nodePricing.ts(5,8): error TS6305: Output file '/home/user/cand/packages/object-info-parser/dist/index.d.ts' has not been built from source file '/home/user/cand/packages/object-info-parser/src/index.ts'.
+. prepare: packages/layer-editor/src/commands/bakeContent.ts(54,21): error TS2339: Property 'width' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/commands/bakeContent.ts(54,31): error TS2339: Property 'height' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/commands/selection.ts(50,21): error TS2339: Property 'width' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/commands/selection.ts(50,31): error TS2339: Property 'height' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/compositor.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(306,24): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(485,24): error TS2339: Property 'width' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(485,33): error TS2339: Property 'height' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(583,20): error TS2339: Property 'width' does not exist on type 'CompositorInit'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(584,21): error TS2339: Property 'height' does not exist on type 'CompositorInit'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(646,32): error TS2339: Property 'width' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(646,45): error TS2339: Property 'height' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(733,29): error TS2339: Property 'width' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(733,55): error TS2339: Property 'height' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(751,20): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'FBOHandle'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(874,26): error TS2339: Property 'width' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/compositor/webglCompositor.ts(874,37): error TS2339: Property 'height' does not exist on type 'Target'.
+. prepare: packages/layer-editor/src/content.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/document.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/editor/editor.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/editor/editor.ts(88,18): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/editor/editor.ts(93,24): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(164,11): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(165,11): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(172,38): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(172,52): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(214,33): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(220,23): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(310,29): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(310,57): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(355,60): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(355,71): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(441,24): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/editor/editor.ts(735,47): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(735,61): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(738,33): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(738,44): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(749,58): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(749,72): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(757,11): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/editor/editor.ts(758,26): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(759,45): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(762,27): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/editor.ts(763,45): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/editor/overlayList.ts(1,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(3,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(43,9): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(43,21): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(45,29): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(45,60): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(48,28): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(48,39): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(49,28): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(49,39): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(55,9): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(55,21): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(57,33): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/pickOps.ts(57,65): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(14,52): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(29,18): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(30,19): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(33,38): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(33,50): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(48,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(48,42): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(70,19): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(71,19): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(74,28): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(75,26): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(76,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(123,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(123,42): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(124,37): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(125,37): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(126,28): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(127,30): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(127,71): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(128,28): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(129,30): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(129,61): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(150,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(150,42): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(151,28): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(152,26): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(153,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(158,32): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(172,34): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(203,28): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(204,28): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(205,51): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(205,63): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(210,21): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(211,21): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(214,58): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(214,70): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(245,29): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(245,38): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(278,17): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(279,18): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(281,28): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(282,30): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(283,25): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(283,58): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(322,29): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(322,38): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(323,27): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(324,25): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(325,29): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(328,45): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(348,5): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(348,17): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(349,18): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(357,31): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(357,40): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(360,25): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(360,34): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(360,51): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(410,17): error TS2339: Property 'width' does not exist on type 'FloodSource'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(411,17): error TS2339: Property 'height' does not exist on type 'FloodSource'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(517,18): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/editor/selectionMath.ts(518,18): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(8,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(48,16): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(48,22): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(49,16): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(49,22): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(56,16): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(57,16): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(164,11): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(164,22): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(164,58): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(164,72): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(192,18): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(192,24): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(192,44): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(229,20): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(229,44): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(231,30): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(231,44): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(232,20): error TS2339: Property 'x' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(232,38): error TS2339: Property 'w' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(232,48): error TS2339: Property 'y' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(232,66): error TS2339: Property 'h' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(234,35): error TS2339: Property 'w' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(234,46): error TS2339: Property 'h' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(234,56): error TS2339: Property 'w' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(234,62): error TS2339: Property 'h' does not exist on type 'Transform | { x: number; y: number; w: any; h: any; rotation: number; }'.
+. prepare:   Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(277,16): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/export/psdExport.ts(278,17): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/fill.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/impl/contentStore.ts(15,7): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'ContentEntry'.
+. prepare: packages/layer-editor/src/impl/contentStore.ts(50,51): error TS2339: Property 'width' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/impl/contentStore.ts(50,61): error TS2339: Property 'height' does not exist on type 'ContentEntry'.
+. prepare: packages/layer-editor/src/kinds/fill.ts(11,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/kinds/fill.ts(47,20): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/fill.ts(66,7): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/group.ts(5,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/kinds/group.ts(9,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(9,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(12,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(62,25): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(63,25): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(64,25): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/kinds/raster.ts(65,25): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/node.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/node.ts(7,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/node.ts(9,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/nodeKind.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(77,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(283,23): error TS2339: Property 'x' does not exist on type 'CompositorBBox'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(284,23): error TS2339: Property 'y' does not exist on type 'CompositorBBox'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(285,23): error TS2339: Property 'width' does not exist on type 'CompositorBBox'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(286,23): error TS2339: Property 'height' does not exist on type 'CompositorBBox'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(332,48): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(332,67): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(333,50): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/persistence/compositorLayerState.ts(333,69): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/persistence/compositorTypes.ts(1,34): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/render/bake.ts(1,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/render/bake.ts(6,16): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(6,22): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(7,16): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(7,22): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(10,16): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(11,16): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(46,18): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(47,18): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(60,21): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(60,27): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(60,46): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(60,52): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(62,30): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(62,40): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(62,49): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/bake.ts(62,54): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/outsideCanvasPreview.ts(1,48): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/render/place.ts(1,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/render/place.ts(68,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(69,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(83,27): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(83,41): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(83,58): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(83,72): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(87,16): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(88,16): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(89,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/place.ts(90,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(11,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(42,15): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(42,22): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(42,29): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(42,36): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(91,20): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(91,44): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(223,45): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(223,59): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(250,52): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/render/renderStack.ts(250,63): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/session.ts(19,5): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'CompositorInit'.
+. prepare: packages/layer-editor/src/snapping.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/tool.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(6,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(30,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(90,22): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(91,22): error TS2339: Property 'height' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(92,35): error TS2339: Property 'width' does not exist on type 'GrayMask'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(128,16): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(128,28): error TS2339: Property 'x' does not exist on type '{ rotation: number; }'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(128,40): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(128,52): error TS2339: Property 'y' does not exist on type '{ rotation: number; }'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(173,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/selectTool.ts(173,29): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(2,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(48,17): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(48,23): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(48,35): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(48,41): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(61,23): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(62,29): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(62,55): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(97,29): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(97,57): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(101,18): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(101,23): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(101,36): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(128,23): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(128,34): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(131,28): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(132,28): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(135,31): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(137,31): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(139,33): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(139,48): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(142,20): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(143,20): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(149,7): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(157,67): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(158,67): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(168,5): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(208,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(221,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(222,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(223,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(241,5): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(241,17): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(242,17): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(243,10): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(244,10): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(257,23): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(257,36): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(257,46): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(278,20): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(278,33): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(278,43): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(279,20): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(279,33): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(279,43): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(303,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(304,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformMath.ts(305,12): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(6,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(68,7): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(68,15): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(69,7): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(69,15): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(70,7): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(70,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(71,7): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(71,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(126,16): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(126,30): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(149,20): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(150,20): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(155,36): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(155,61): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(171,20): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(172,20): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(178,7): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(361,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(361,26): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(410,33): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/tools/transformTool.ts(416,23): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/viewport/panZoom.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(88,7): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(88,15): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(89,7): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(89,15): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(90,7): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(90,15): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(91,7): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(91,15): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(97,36): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(97,44): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(97,52): error TS2339: Property 'w' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(97,60): error TS2339: Property 'h' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(187,21): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(187,35): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(207,13): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(207,20): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(343,13): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(343,20): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(387,35): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(387,60): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(435,11): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(449,11): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(450,11): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(637,9): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(637,24): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(638,24): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(648,29): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(648,43): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(651,40): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(652,40): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(653,11): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(654,11): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(665,25): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(665,39): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(691,54): error TS2339: Property 'x' does not exist on type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(692,54): error TS2339: Property 'y' does not exist on type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(698,54): error TS2339: Property 'w' does not exist on type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(699,54): error TS2339: Property 'h' does not exist on type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(716,46): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(716,61): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(720,13): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(720,28): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(720,38): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(725,13): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(725,28): error TS2339: Property 'x' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(725,37): error TS2339: Property 'width' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(729,46): error TS2353: Object literal may only specify known properties, and 'y' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(729,61): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(733,13): error TS2353: Object literal may only specify known properties, and 'y' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(733,28): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(733,38): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(738,13): error TS2353: Object literal may only specify known properties, and 'y' does not exist in type 'Partial<Transform>'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(738,28): error TS2339: Property 'y' does not exist on type 'Transform'.
+. prepare: packages/layer-editor/src/vue/useLayerEditorSession.ts(738,37): error TS2339: Property 'height' does not exist on type 'Document'.
+. prepare: packages/mask-editor/src/StrokeProcessor.ts(1,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/brushDrawingUtils.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/brushDrawingUtils.ts(7,26): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/colorUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/colorUtil.ts'.
+. prepare: packages/mask-editor/src/brushDrawingUtils.ts(10,43): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/color.ts(1,26): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/colorUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/colorUtil.ts'.
+. prepare: packages/mask-editor/src/gpu/GPUBrushRenderer.ts(1,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/gpuUtils.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/maskEditorStore.ts(16,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/panZoomUtils.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/pngEncodeUtil.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/pngEncodeUtil.ts(74,11): error TS2339: Property 'width' does not exist on type 'RgbaImage'.
+. prepare: packages/mask-editor/src/pngEncodeUtil.ts(74,18): error TS2339: Property 'height' does not exist on type 'RgbaImage'.
+. prepare: packages/mask-editor/src/splineUtils.ts(1,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/types.ts(48,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/types.ts(50,40): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/ui/components/ColorSelectSettingsPanel.vue(71,20): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<ColorComparisonMethod, string>'.
+. prepare: packages/mask-editor/src/ui/components/ImageLayerSettingsPanel.vue(32,20): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<MaskBlendMode, string>'.
+. prepare: packages/mask-editor/src/useBrushAdjustment.ts(3,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useBrushDrawing.ts(4,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useCanvasTools.ts(4,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useCanvasTools.ts(5,26): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/colorUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/colorUtil.ts'.
+. prepare: packages/mask-editor/src/useCoordinateTransform.ts(1,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useGPUResources.ts(9,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/usePanAndZoom.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useToolManager.ts(5,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/mask-editor/src/useToolManager.ts(83,20): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<Tools, Partial<ToolInternalSettings>>'.
+. prepare: packages/telemetry/src/reportError.ts(2,25): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/errorUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/errorUtil.ts'.
+. prepare: packages/telemetry/src/reportError.ts(3,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/telemetry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/telemetry.ts'.
+. prepare: packages/telemetry/src/rumContext.ts(1,32): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/telemetry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/telemetry.ts'.
+. prepare: packages/viewport3d/src/cameraAngle/CameraAngleViewport.ts(295,9): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/cameraAngle/SubjectBox.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/cameraInfo/handles/CameraHandle.ts(1,33): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(32,3): error TS2353: Object literal may only specify known properties, and 'width' does not exist in type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(104,5): error TS2339: Property 'width' does not exist on type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(104,12): error TS2339: Property 'height' does not exist on type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(127,11): error TS2339: Property 'width' does not exist on type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/cameraInfo/subjectCameraPreview.ts(127,18): error TS2339: Property 'height' does not exist on type 'InsetPreviewLayout'.
+. prepare: packages/viewport3d/src/lightInfo/lightTransform.ts(6,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/lightInfo/lightsValue.ts(5,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/lightInfo/types.ts(1,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/lightInfo/types.ts(3,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/GizmoManager.ts(1,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/Load3d.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/SceneManager.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/Viewport3d.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/Viewport3d.ts(123,17): error TS2339: Property 'width' does not exist on type 'Load3DOptions'.
+. prepare: packages/viewport3d/src/load3d/Viewport3d.ts(123,48): error TS2339: Property 'height' does not exist on type 'Load3DOptions'.
+. prepare: packages/viewport3d/src/load3d/Viewport3d.ts(124,36): error TS2339: Property 'width' does not exist on type 'Load3DOptions'.
+. prepare: packages/viewport3d/src/load3d/Viewport3d.ts(124,51): error TS2339: Property 'height' does not exist on type 'Load3DOptions'.
+. prepare: packages/viewport3d/src/load3d/cameraFromMatrices.ts(1,43): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/interfaces.ts(7,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/load3dContextMenuGuard.ts(1,49): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/load3dViewport.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/load3dViewport.ts(20,45): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/load3d/loader/ply.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/assets-core/src/media.ts(1,32): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/formatUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/formatUtil.ts'.
+. prepare: packages/assets-core/src/media.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/formatUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/formatUtil.ts'.
+. prepare: packages/assets-core/src/metadata.ts(1,48): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/assets-core/src/metadata.ts(3,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/formatUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/formatUtil.ts'.
+. prepare: packages/assets-core/src/metadata.ts(248,48): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/assets-core/src/selection.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/LGraphEventMap.ts(1,35): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(31,29): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(31,41): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(35,10): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(39,14): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(45,21): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(45,35): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(53,22): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(73,12): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(90,31): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(90,57): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(92,14): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(94,14): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(107,12): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(127,48): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(144,39): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(152,19): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(152,36): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(154,50): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(164,4): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(167,47): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(168,51): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(168,57): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(169,47): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(170,52): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(170,58): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(171,53): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(177,64): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(179,56): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(183,65): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(185,57): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(187,52): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(225,27): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(225,36): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(226,27): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/arrange.ts(226,36): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/clearArea.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/cornerResize.ts(7,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/distributeGaps.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/distributeGaps.ts(49,55): error TS7053: Element implicitly has an 'any' type because expression of type '"y" | "x"' can't be used to index type 'VisualBox'.
+. prepare:   Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/distributeGaps.ts(51,29): error TS7053: Element implicitly has an 'any' type because expression of type '"y" | "x"' can't be used to index type 'VisualBox'.
+. prepare:   Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/distributeGaps.ts(51,42): error TS7053: Element implicitly has an 'any' type because expression of type '"height" | "width"' can't be used to index type 'VisualBox'.
+. prepare:   Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/distributeGaps.ts(55,19): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/selectionResize.ts(1,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(91,12): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(91,18): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(94,12): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(94,18): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(97,12): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(103,18): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(105,18): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(105,26): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(109,18): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(113,18): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(113,26): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(120,30): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(120,53): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(125,9): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(125,28): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(126,9): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(126,27): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(156,36): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(156,47): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(171,28): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(171,35): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(171,41): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(171,48): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(204,29): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(206,31): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(206,42): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(208,29): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(211,31): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(211,42): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(213,30): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(234,31): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(234,43): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(292,46): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(292,56): error TS7053: Element implicitly has an 'any' type because expression of type 'Axis' can't be used to index type 'VisualBox'.
+. prepare:   Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(301,39): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(301,69): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(302,39): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(302,70): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(321,71): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(322,57): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(322,68): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(323,70): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(324,59): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(324,70): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(331,36): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(332,36): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(343,24): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(343,45): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(453,17): error TS2353: Object literal may only specify known properties, and 'x' does not exist in type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(453,24): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(454,17): error TS2353: Object literal may only specify known properties, and 'y' does not exist in type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(454,24): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(613,28): error TS2339: Property 'x' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(613,50): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(614,32): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(617,26): error TS2339: Property 'y' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(617,49): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(618,31): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(640,20): error TS2339: Property 'width' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/arrange/snapSolver.ts(640,47): error TS2339: Property 'height' does not exist on type 'VisualBox'.
+. prepare: packages/graph-model/src/boundingBoxes.ts(1,29): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/curve.ts(1,47): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/curve.ts(3,47): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/entityRegistry.ts(1,35): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/events.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/interfaces.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/interfaces.ts(182,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/layout.ts(5,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/serialisation.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/slots.ts(1,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/graph-model/src/widgets.ts(1,32): error TS6305: Output file '/home/user/cand/packages/object-info-parser/dist/index.d.ts' has not been built from source file '/home/user/cand/packages/object-info-parser/src/index.ts'.
+. prepare: packages/graph-model/src/widgets.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/fill.ts(1,30): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/node.ts(4,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/node.ts(7,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/node.ts(9,42): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/layer-editor/src/persistence/compositorTypes.ts(1,34): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/lightInfo/types.ts(1,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/viewport3d/src/lightInfo/types.ts(3,38): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/geometry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/geometry.ts'.
+. prepare: packages/telemetry/src/reportError.ts(2,25): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/errorUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/errorUtil.ts'.
+. prepare: packages/telemetry/src/reportError.ts(3,39): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/telemetry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/telemetry.ts'.
+. prepare: packages/telemetry/src/rumContext.ts(1,32): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/telemetry.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/telemetry.ts'.
+. prepare: packages/telemetry/src/types.ts(42,30): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/appMode.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/appMode.ts'.
+. prepare: packages/keybindings/src/commandStore.ts(1,50): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/CanvasInteractionMode.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/CanvasInteractionMode.ts'.
+. prepare: packages/keybindings/src/commandStore.ts(2,43): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/CanvasInteractionMode.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/CanvasInteractionMode.ts'.
+. prepare: packages/theme-core/src/themePresetSchema.ts(1,29): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/globalEnums.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/globalEnums.ts'.
+. prepare: packages/settings-core/src/settingStore.ts(1,30): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/index.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/index.ts'.
+. prepare: packages/settings-core/src/settingStore.ts(2,29): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/reportError.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/reportError.ts'.
+. prepare: packages/settings-core/src/settingStore.ts(3,45): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/types.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/types.ts'.
+. prepare: packages/settings-core/src/types.ts(1,38): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/globalEnums.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/globalEnums.ts'.
+. prepare: packages/settings-core/src/types.ts(2,33): error TS6305: Output file '/home/user/cand/packages/keybindings/dist-types/types.d.ts' has not been built from source file '/home/user/cand/packages/keybindings/src/types.ts'.
+. prepare: packages/settings-core/src/types.ts(3,36): error TS6305: Output file '/home/user/cand/packages/object-info-parser/dist/index.d.ts' has not been built from source file '/home/user/cand/packages/object-info-parser/src/index.ts'.
+. prepare: packages/settings-core/src/types.ts(4,35): error TS6305: Output file '/home/user/cand/packages/theme-core/dist-types/themePresetSchema.d.ts' has not been built from source file '/home/user/cand/packages/theme-core/src/themePresetSchema.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(2,39): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/nodeId.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/nodeId.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(3,38): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/nodeIdentification.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/nodeIdentification.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(4,26): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/uuid.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/uuid.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(8,8): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/workflowSchema.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/workflowSchema.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(27,35): error TS6305: Output file '/home/user/cand/packages/object-info-parser/dist/index.d.ts' has not been built from source file '/home/user/cand/packages/object-info-parser/src/index.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(28,46): error TS6305: Output file '/home/user/cand/packages/settings-core/dist-types/types.d.ts' has not been built from source file '/home/user/cand/packages/settings-core/src/types.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(29,30): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/index.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/index.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(30,29): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/reportError.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/reportError.ts'.
+. prepare: packages/api-client/src/ComfyApi.ts(2029,65): error TS2345: Argument of type 'string | number | symbol' is not assignable to parameter of type 'string | number | boolean'.
+. prepare:   Type 'symbol' is not assignable to type 'string | number | boolean'.
+. prepare: packages/api-client/src/ComfyApi.ts(2050,58): error TS2345: Argument of type 'string | number | symbol' is not assignable to parameter of type 'string | number | boolean'.
+. prepare:   Type 'symbol' is not assignable to type 'string | number | boolean'.
+. prepare: packages/api-client/src/executionTypes.ts(2,38): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/nodeIdentification.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/nodeIdentification.ts'.
+. prepare: packages/api-client/src/executionTypes.ts(3,25): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/workflowSchema.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/workflowSchema.ts'.
+. prepare: packages/api-client/src/jobs/fetchJobs.ts(10,40): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/workflowSchema.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/workflowSchema.ts'.
+. prepare: packages/api-client/src/jobs/fetchJobs.ts(11,39): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/workflowSchema.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/workflowSchema.ts'.
+. prepare: packages/api-client/src/jobs/fetchJobs.ts(344,63): error TS7006: Parameter 'error' implicitly has an 'any' type.
+. prepare: packages/api-client/src/results/resultItem.ts(2,39): error TS6305: Output file '/home/user/cand/packages/graph-model/dist-types/nodeId.d.ts' has not been built from source file '/home/user/cand/packages/graph-model/src/nodeId.ts'.
+. prepare: packages/api-client/src/results/resultItem.ts(6,8): error TS6305: Output file '/home/user/cand/packages/shared-frontend-utils/dist-types/formatUtil.d.ts' has not been built from source file '/home/user/cand/packages/shared-frontend-utils/src/formatUtil.ts'.
+. prepare: packages/api-client/src/statusRetryTelemetry.ts(1,30): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/index.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/index.ts'.
+. prepare: packages/api-client/src/statusRetryTelemetry.ts(5,8): error TS6305: Output file '/home/user/cand/packages/telemetry/dist-types/types.d.ts' has not been built from source file '/home/user/cand/packages/telemetry/src/types.ts'.
+. prepare: [ELIFECYCLE] Command failed with exit code 2.
+Packages awaiting approval:
+  fallow  skills
+  monocart-coverage-reports  skills
+
+Run "pnpm approve" to review the packages awaiting approval.
+. prepare: Failed
+Error: ERR_PNPM_EXECUTOR_LIFECYCLE_SCRIPT_FAILED
+
+  × installing dependencies
+  ╰─▶ /home/user/cand prepare: `(pnpm exec husky || true) && (git config blame.ignoreRevsFile .git-blame-ignore-revs || true) && pnpm build:packages` exited with exit status: 2
+
+[WARN] The install that runs before scripts failed, so your node_modules may be out of sync with your lockfile. Set "verifyDepsBeforeRun: false" to skip this install.
+
+ RUN  v5.0.5 /home/user/cand
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts (6 tests | 5 failed) 2933ms
+   ❯ mixed-version clients (2)
+     × HX1: a draft last written by a client without generations can be deleted 60ms
+     × HX2: deleting a displaced legacy draft is not undone by queued repair 28ms
+   ❯ same path in two tabs (2)
+     × HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader 93ms
+   ❯ generation disagreement (2)
+     × HX5: a displaced draft whose graph an older client rewrote is recovered 45ms
+     × HX6: two same-path allocations that interleaved still save, read and delete 26ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX1: a draft last written by a client without generations can be deleted
+AssertionError: expected { removed: false, …(2) } to deeply equal { removed: true, paths: [], …(1) }
+
+- Expected
++ Received
+
+  {
+-   "paths": [],
+-   "payload": null,
+-   "removed": true,
++   "paths": [
++     "workflows/a.json",
++   ],
++   "payload": {
++     "data": "{\"a\":\"legacy\"}",
++     "isModified": true,
++     "persistenceEpoch": null,
++     "updatedAt": 1797807092112,
++   },
++   "removed": false,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:141:8
+    139|     const removed = store.removeDraft(A)
+    140|     expect({ removed, paths: paths(), payload: readPayload(WS, hashPat…
+    141|       .toEqual({ removed: true, paths: [], payload: null })
+       |        ^
+    142|   })
+    143|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > mixed-version clients > HX2: deleting a displaced legacy draft is not undone by queued repair
+AssertionError: expected { removed: true, paths: [ …(2) ] } to deeply equal { removed: true, …(1) }
+
+- Expected
++ Received
+
+  {
+    "paths": [
++     "workflows/a.json",
+      "workflows/other.json",
+    ],
+    "removed": true,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:153:41
+    151|     release()
+    152|     await settle()
+    153|     expect({ removed, paths: paths() }).toEqual({
+       |                                         ^
+    154|       removed,
+    155|       paths: ['workflows/other.json'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > same path in two tabs > HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader
+AssertionError: expected { owners: 1, resurrected: null, …(1) } to deeply equal { owners: 1, resurrected: null, …(1) }
+
+- Expected
++ Received
+
+  {
+    "coldPaths": [
++     "workflows/a.json",
+      "workflows/other.json",
+    ],
+    "owners": 1,
+    "resurrected": null,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:179:57
+    177|     const resurrected = cold.getDraft(A)?.data ?? null
+    178|     await settle()
+    179|     expect({ owners, resurrected, coldPaths: paths() }).toEqual({
+       |                                                         ^
+    180|       owners: 1,
+    181|       resurrected: null,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX5: a displaced draft whose graph an older client rewrote is recovered
+AssertionError: expected null to be '{"a":"legacy"}' // Object.is equality
+
+- Expected:
+"{\"a\":\"legacy\"}"
+
++ Received:
+null
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:214:50
+    212|     publish(readIndex(WS)!, staleInsert(createEmptyIndex(), 'workflows…
+    213|     await settle()
+    214|     expect(otherTab().getDraft(A)?.data ?? null).toBe('{"a":"legacy"}')
+       |                                                  ^
+    215|   })
+    216|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/hostile14897.probe.test.ts > generation disagreement > HX6: two same-path allocations that interleaved still save, read and delete
+AssertionError: expected { read: null, saved: false, …(3) } to deeply equal { read: '{"v":"competing"}', …(4) }
+
+- Expected
++ Received
+
+  {
+-   "after": "{\"v\":\"next\"}",
+-   "paths": [],
+-   "read": "{\"v\":\"competing\"}",
+-   "removed": true,
+-   "saved": true,
++   "after": null,
++   "paths": [
++     "workflows/a.json",
++   ],
++   "read": null,
++   "removed": false,
++   "saved": false,
+  }
+
+ ❯ src/platform/workflow/persistence/stores/hostile14897.probe.test.ts:245:61
+    243|     const after = cold.getDraft(A, { fresh: true })?.data ?? null
+    244|     const removed = cold.removeDraft(A)
+    245|     expect({ read, saved, after, removed, paths: paths() }).toEqual({
+       |                                                             ^
+    246|       read: '{"v":"competing"}',
+    247|       saved: true,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 1 passed (6)
+   Start at  22:51:28
+   Duration  4.23s (tests 72%, setup 12%, transform 7%, environment 5%, import 4%)
+

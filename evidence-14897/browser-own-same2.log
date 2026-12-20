@@ -1,0 +1,21 @@
+chromium 158.0.8127.88
+[secure] samePathRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [samePathRace] [rep 0] secure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=1
+[secure] samePathRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [samePathRace] [rep 1] secure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=2
+[secure] samePathRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [samePathRace] [rep 2] secure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=5
+[secure] samePathRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [samePathRace] [rep 3] secure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=5
+[secure] samePathRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [samePathRace] [rep 4] secure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=3
+[insecure] samePathRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [samePathRace] [rep 0] insecure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=0
+[insecure] samePathRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+FAIL [samePathRace] [rep 1] insecure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=15 payloadsAfter=0
+[insecure] samePathRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [samePathRace] [rep 2] insecure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=0
+[insecure] samePathRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [samePathRace] [rep 3] insecure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=0
+[insecure] samePathRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [samePathRace] [rep 4] insecure run 0: same-path saves stay readable and deletion survives cold readers — readable=30 dupes=0 ghosts=0 removed=30 leftAfterCold=0 payloadsAfter=0

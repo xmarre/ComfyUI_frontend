@@ -1,0 +1,120 @@
+[error] (node:6561) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.0.5 /home/user/cand
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts (45 tests | 5 failed) 1492ms
+   ❯ ownership with older clients and repeated allocation (5)
+     × deletes a draft that an older client rewrote 13ms
+     × recovers a displaced draft whose graph an older client rewrote 4ms
+     × keeps a displaced older-client draft deleted when its repair was queued 25ms
+     × supersedes a displaced allocation when the same path is saved again 43ms
+     × reads, saves and deletes after two allocations of one path interleaved 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > ownership with older clients and repeated allocation > deletes a draft that an older client rewrote
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:820:39
+    818|     writeAsOlderClient(GRAPH_A_EDITED)
+    819|     expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A…
+    820|     expect(store.removeDraft(PATH_A)).toBe(true)
+       |                                       ^
+    821|     expect(paths()).toEqual([])
+    822|     expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > ownership with older clients and repeated allocation > recovers a displaced draft whose graph an older client rewrote
+AssertionError: expected undefined to be '{"nodes":["a","a2"]}' // Object.is equality
+
+- Expected:
+"{\"nodes\":[\"a\",\"a2\"]}"
+
++ Received:
+undefined
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:834:50
+    832|     publishWithout(PATH_A)
+    833|     await Promise.resolve()
+    834|     expect(reopen(store).getDraft(PATH_A)?.data).toBe(GRAPH_A_EDITED)
+       |                                                  ^
+    835|   })
+    836|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > ownership with older clients and repeated allocation > keeps a displaced older-client draft deleted when its repair was queued
+AssertionError: expected [ 'workflows/alpha.json', …(1) ] to deeply equal [ 'workflows/other.json' ]
+
+- Expected
++ Received
+
+  [
++   "workflows/alpha.json",
+    "workflows/other.json",
+  ]
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:845:21
+    843|     expect(store.removeDraft(PATH_A)).toBe(true)
+    844|     await release()
+    845|     expect(paths()).toEqual([OTHER])
+       |                     ^
+    846|   })
+    847|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > ownership with older clients and repeated allocation > supersedes a displaced allocation when the same path is saved again
+AssertionError: expected [ 'workflows/alpha.json', …(1) ] to deeply equal [ 'workflows/other.json' ]
+
+- Expected
++ Received
+
+  [
++   "workflows/alpha.json",
+    "workflows/other.json",
+  ]
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:860:21
+    858|     reader.getDraft(OTHER)
+    859|     await new Promise((resolve) => setTimeout(resolve, 0))
+    860|     expect(paths()).toEqual([OTHER])
+       |                     ^
+    861|     expect(reader.getDraft(PATH_A)).toBeNull()
+    862|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts > ownership with older clients and repeated allocation > reads, saves and deletes after two allocations of one path interleaved
+AssertionError: expected undefined to be '{"nodes":["c"]}' // Object.is equality
+
+- Expected:
+"{\"nodes\":[\"c\"]}"
+
++ Received:
+undefined
+
+ ❯ src/platform/workflow/persistence/stores/workflowDraftStoreV2.crossTab.test.ts:882:43
+    880|     writePayload(WORKSPACE, SLOT_A, { data: GRAPH_C, updatedAt, genera…
+    881|     const reader = reopen(store)
+    882|     expect(reader.getDraft(PATH_A)?.data).toBe(GRAPH_C)
+       |                                           ^
+    883|     expect(reader.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+    884|     expect(reader.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 40 passed (45)
+   Start at  22:54:12
+   Duration  2.79s (tests 57%, setup 21%, environment 9%, transform 7%, import 7%)
+
