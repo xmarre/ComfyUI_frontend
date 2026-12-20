@@ -115,3 +115,42 @@ defects:
 - Probes R1–R9 from `mirror/audit-14897-20261220`, R10/R11 from
   `mirror/finalize-14897-20261220`, preserved unmodified in this tree.
 - `FINALIZE-14897.md` retained from the finalize review.
+
+## Real-browser concurrency results (Chromium 158, system Chrome, Playwright)
+
+Harness: `tools/crosstab-harness/` (mirror-branch test tool). Two origins, one
+browser context each; real `isSecureContext` and Web Lock availability verified
+per page (no lock manager mocked). `http://127.0.0.1` → secure, locks present,
+IndexedDB payloads; `http://<LAN-IPv4>` → insecure, no locks, localStorage
+payloads (the migration is lock-gated, so LAN installs run localStorage).
+
+| Scenario                                           | Production head (insecure)                                                        | Production head (secure)                                         | Candidate (both origins)                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
+| env truth                                          | locks absent                                                                      | locks present                                                    | asserted                                                 |
+| 80 concurrent drafts, 2 live tabs                  | 40/80 reachable; 80 payloads vs 40 entries                                        | 80/80                                                            | 80/80, no duplicates, payload parity, cold reader agrees |
+| rename vs stale concurrent insert                  | rename reverted, old path resurrected, next autosave added a third duplicate slot | repaired                                                         | rename survives, no resurrection, no duplicate slot      |
+| delete vs delayed repair, held repair lock         | deleted draft resurrected (`workflows/held.json`)                                 | same failure                                                     | deleted stays deleted                                    |
+| delete vs 5 racing stale writes                    | survived (repair disabled hid the race)                                           | survived                                                         | survived                                                 |
+| author tab dies mid-queue, surviving warm observer | n/a                                                                               | observer repairs (needs a surviving tab that observed the event) | 3/3 checks                                               |
+| auth round trip with queued repair                 | queue dropped                                                                     | queue dropped                                                    | repair completes                                         |
+
+Final candidate run: 32/32 checks (`tools/crosstab-harness/candidate-browser-run.txt`).
+
+Residual limit found and confirmed while building this harness: a page never
+receives its own storage events, and a cold tab that has not yet initialized a
+scope ignores that scope's events by design. If the only tab that observed a
+regression closes before its queued repair drains, recovery falls back to
+payload survival: IndexedDB garbage-collects after the existing one-hour grace,
+and a localStorage payload stays until the path is deleted again or a future
+live observer of that scope's writes repairs or reclaims it. No entry is ever
+left pointing at a missing payload by this window.
+
+## Performance evidence (deterministic op counts, `perf14897.probe.test.ts`)
+
+LocalStorage operations and payload parses, identical on production head and
+candidate: first save of a new draft `{getItem: 7, setItem: 2, removeItem: 0,
+payload parses: 1}`; per ordinary autosave overwrite `{4, 2, 0, 1}`. The parse
+is the pre-existing `writePayload` write-validation, not new work. New async
+repair scheduling costs one microtask per queued batch (no lock round-trip on
+insecure origins, same lock path on secure ones) and detection adds an O(entries)
+field comparison per cross-tab index event — off the hot path entirely.
