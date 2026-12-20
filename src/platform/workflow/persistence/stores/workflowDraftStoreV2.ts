@@ -30,6 +30,7 @@ import {
   upsertEntry,
 } from '@/platform/workflow/persistence/base/draftCacheV2'
 import {
+  draftLocks,
   draftPayloadStorage,
   isDraftPayloadStoreReady,
   mirroredPayloadBytes,
@@ -416,7 +417,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   onScopeDispose(() => pendingSlots.clear())
 
   function verifyNewSlot(scope: string, key: string, entry: DraftEntryMeta) {
-    if (!('locks' in navigator)) return
+    const locks = draftLocks()
+    if (!locks) return
     const pending = pendingSlots.get(scope)
     if (pending) {
       pending.set(key, entry)
@@ -424,7 +426,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     }
     const batch = new Map([[key, entry]])
     pendingSlots.set(scope, batch)
-    void navigator.locks
+    void locks
       .request(`comfy:draft-index:${scope}`, () => {
         if (pendingSlots.get(scope) !== batch) return
         pendingSlots.delete(scope)

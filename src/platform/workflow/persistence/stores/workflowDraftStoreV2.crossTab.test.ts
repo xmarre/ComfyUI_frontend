@@ -362,3 +362,63 @@ describe('shared draft index mutations', () => {
     expect(readIndex(WORKSPACE)?.order).toEqual([])
   })
 })
+
+describe('delayed registration checks', () => {
+  function holdVerification() {
+    const gate = Promise.withResolvers<void>()
+    const request = vi.fn((_name: string, run: () => void) =>
+      gate.promise.then(run),
+    )
+    vi.spyOn<{ locks?: { request: typeof request } }, 'locks'>(
+      navigator,
+      'locks',
+      'get',
+    ).mockReturnValue({ request })
+    return async () => {
+      expect(request).toHaveBeenCalledOnce()
+      gate.resolve()
+      await request.mock.results[0].value
+    }
+  }
+
+  it('restores a displaced slot without disturbing the concurrent insertion', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    publishCompetingIndex()
+    await release()
+    expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_B, { fresh: true })?.data).toBe(GRAPH_C)
+  })
+
+  it('does not republish a removed draft when the lock becomes available', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    await release()
+    expect(readIndex(WORKSPACE)?.order).toEqual([])
+  })
+
+  it('cancels a queued repair when the account changes and changes back', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publishCompetingIndex()
+    store.setAuthSubject('other')
+    store.setAuthSubject(undefined)
+    await release()
+    expect(readIndex(WORKSPACE)?.order).toEqual([hashPath(PATH_B)])
+  })
+
+  function publishCompetingIndex() {
+    const updatedAt = Date.now()
+    const { index } = upsertEntry(
+      { v: 2, order: [], entries: {}, updatedAt },
+      PATH_B,
+      { name: 'beta', isTemporary: true, updatedAt },
+    )
+    writePayload(WORKSPACE, hashPath(PATH_B), { data: GRAPH_C, updatedAt })
+    writeIndex(WORKSPACE, index)
+  }
+})
