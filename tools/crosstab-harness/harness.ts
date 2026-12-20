@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file -- mirror-branch-only test harness, never shipped
 /**
  * Real-browser cross-tab persistence harness (mirror-branch test tool, never
  * shipped). Drives the production draft store through real storage, real

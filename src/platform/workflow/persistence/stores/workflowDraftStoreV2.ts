@@ -204,6 +204,14 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   function lineageKey(workspaceId: string, draftKey: string): string {
     return `${workspaceId}:${draftKey}`
   }
+  /**
+   * The revision to stamp on the next write to this slot: strictly greater
+   * than the revision in the snapshot the write replaces, so concurrent
+   * writers cannot produce equal revisions for the same entry.
+   */
+  function nextEntryRevision(index: DraftIndexV2, draftKey: string): number {
+    return (getIndexEntry(index, draftKey)?.updatedAt ?? -1) + 1
+  }
 
   function previousMetadata(
     workspaceId: string,
@@ -538,13 +546,10 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     if (index === null) return false
     const base = index ?? createEmptyIndex()
     const draftKey = resolveDraftKey(base, path)
-    // Strictly newer than the revision in the snapshot this write replaces, so
-    // concurrent writers cannot produce equal revisions for the same entry.
-    const storedRevision = getIndexEntry(base, draftKey)?.updatedAt
     const updatedAt = Math.max(
       Date.now(),
       minUpdatedAt,
-      storedRevision === undefined ? 0 : storedRevision + 1,
+      nextEntryRevision(base, draftKey),
     )
     const draftId = lineageKey(workspaceId, draftKey)
     const storedEntry = getIndexEntry(base, draftKey)

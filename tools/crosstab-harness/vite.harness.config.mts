@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file -- mirror-branch-only test harness, never shipped
 import path from 'node:path'
 
 import { defineConfig } from 'vite'

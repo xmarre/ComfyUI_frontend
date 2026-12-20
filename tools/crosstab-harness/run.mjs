@@ -1,3 +1,4 @@
+// fallow-ignore-file unused-file -- mirror-branch-only test harness, never shipped
 /**
  * Real Chromium cross-tab persistence runner (mirror-branch test tool).
  *
