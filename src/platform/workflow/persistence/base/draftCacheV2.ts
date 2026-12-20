@@ -43,7 +43,12 @@ export function restoreMissingSlots(
     if (Object.hasOwn(index.entries, key) || getEntryByPath(index, entry.path))
       continue
     const payload = read(key)
-    if (!payload || payload.updatedAt !== entry.updatedAt) continue
+    if (
+      !payload ||
+      payload.generation !== entry.generation ||
+      payload.updatedAt !== (entry.payloadUpdatedAt ?? entry.updatedAt)
+    )
+      continue
     index = upsertEntry(
       index,
       entry.path,
@@ -70,6 +75,14 @@ export function revertEntriesMetadata(
   for (const [key, entry] of observed) {
     const stored = entriesByKey[key]
     if (!stored || entry.updatedAt <= stored.updatedAt) continue
+    if (stored.generation !== entry.generation) continue
+    if (
+      stored.path !== entry.path &&
+      Object.values(entries ?? index.entries).some(
+        (other) => other.path === entry.path,
+      )
+    )
+      continue
     entries ??= { ...index.entries }
     entries[key] = entry
   }
@@ -203,6 +216,7 @@ export function moveEntry(
         ...index.entries,
         [draftKey]: {
           ...entry,
+          payloadUpdatedAt: entry.payloadUpdatedAt ?? entry.updatedAt,
           path: newPath,
           name: newName,
           // Strictly newer than the revision being replaced even inside one

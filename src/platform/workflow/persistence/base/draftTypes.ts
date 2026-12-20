@@ -3,6 +3,10 @@
  * The actual workflow data is stored separately in a Draft payload key.
  */
 export interface DraftEntryMeta {
+  /** Identifies one allocation across graph edits and metadata-only moves. */
+  generation?: string
+  /** Content timestamp retained across metadata-only moves. */
+  payloadUpdatedAt?: number
   /** Workflow path (e.g., "workflows/Untitled.json") */
   path: string
   /** Display name of the workflow */
@@ -55,6 +59,7 @@ export function isDraftIndexV2(value: unknown): value is DraftIndexV2 {
  * Key: `Comfy.Workflow.Draft.v2:${workspaceId}:${draftKey}`
  */
 export interface DraftPayloadV2 {
+  generation?: string
   /** Serialized workflow JSON */
   data: string
   /** Last workflow content write timestamp. */

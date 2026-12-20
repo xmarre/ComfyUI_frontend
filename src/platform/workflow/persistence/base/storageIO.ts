@@ -163,6 +163,9 @@ function normalizeIndexEntry(
   if (!isValidPersistedIndexEntry(entry)) return null
 
   const normalized = { ...entry }
+  if (typeof normalized.generation !== 'string') delete normalized.generation
+  if (!Number.isFinite(normalized.payloadUpdatedAt))
+    delete normalized.payloadUpdatedAt
   if (
     'isModified' in normalized &&
     typeof normalized.isModified !== 'boolean'
@@ -444,6 +447,7 @@ export interface LocalStorageUsage {
 export function measureLocalStorage(): LocalStorageUsage | null {
   const draftPrefixes = [
     StorageKeys.prefixes.draftIndex,
+    StorageKeys.prefixes.draftOwner,
     StorageKeys.prefixes.draftPayload,
     StorageKeys.prefixes.draftIndexV3,
     StorageKeys.prefixes.draftPayloadRescue,
@@ -991,6 +995,7 @@ export function clearUnscopedDraftStorage(): void {
     StorageKeys.prefixes
   const scopedSegments = [
     [draftIndex, 2],
+    [StorageKeys.prefixes.draftOwner, 3],
     [draftPayload, 3],
     [draftIndexV3, 2],
     [draftPayloadRescue, 3],
@@ -1028,6 +1033,7 @@ export function clearUnscopedAgentStorage(): void {
 export function clearAllWorkflowStorage(): Promise<boolean> {
   const localPrefixes = [
     StorageKeys.prefixes.draftIndex,
+    StorageKeys.prefixes.draftOwner,
     StorageKeys.prefixes.draftIndexV3,
     StorageKeys.prefixes.lastActivePath,
     StorageKeys.prefixes.lastOpenPaths,

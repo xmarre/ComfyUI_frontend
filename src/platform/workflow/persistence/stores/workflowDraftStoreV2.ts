@@ -24,19 +24,22 @@ import {
   removeKeys,
   removeOrphanedEntries,
   resolveDraftKey,
-  restoreMissingSlots,
-  revertEntriesMetadata,
   selectRedundantDrafts,
   touchOrder,
   upsertEntry,
 } from '@/platform/workflow/persistence/base/draftCacheV2'
 import {
-  draftLocks,
+  publishRegistration,
+  readRegistration,
+  forgetRegistration,
+} from '@/platform/workflow/persistence/base/draftOwnership'
+import {
   draftPayloadStorage,
   isDraftPayloadStoreReady,
   mirroredPayloadBytes,
   reclaimMirroredPayload,
 } from '@/platform/workflow/persistence/base/draftPayloadStore'
+import { createDraftRepair } from '@/platform/workflow/persistence/base/draftRepair'
 import type {
   DraftEntryMeta,
   DraftIndexV2,
@@ -112,9 +115,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const scope = currentWorkspaceId()
     if (!scopeTokens.has(scope)) return
     const { removed, reverted } = draftIndexRegressions(scope, event)
-    for (const [key, entry] of removed) queueSlotRepair(scope, key, entry, true)
-    for (const [key, entry] of reverted)
-      queueSlotRepair(scope, key, entry, false)
+    for (const [key, entry] of removed) repairs.queue(scope, key, entry)
+    for (const [key, entry] of reverted) repairs.queue(scope, key, entry)
   })
   const pendingLineageByPath = new Map<string, DraftLineage>()
   const reportedQuotaByDraft = new Set<string>()
@@ -181,7 +183,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       index && getEntryByPath(index, path)?.path === path
         ? resolveDraftKey(index, path)
         : undefined
-    if (key && !deletePayload(legacyScope, key)) return false
+    if (key && !deleteOwnedPayload(legacyScope, key, path, index?.entries[key]))
+      return false
     if (key) {
       reportedQuotaByDraft.delete(lineageKey(legacyScope, key))
     }
@@ -306,7 +309,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   function loadIndex(workspaceId: string): DraftIndexV2 | null {
     const stored = readIndexSnapshot(workspaceId)
     if (stored === null) return null
-    rearmSlotRepair(workspaceId)
+    repairs.rearm(workspaceId)
     const index = stored ?? createEmptyIndex()
     if (scopeTokens.has(workspaceId) || !isStorageAvailable()) return index
     scopeTokens.set(workspaceId, Symbol())
@@ -389,6 +392,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     draftKey: string,
     payload: DraftPayloadV2,
     newIndex: DraftIndexV2,
+    creating: boolean,
   ): 'index' | 'payload' | null {
     const mirrored = draftPayloadStorage() === 'indexedDB'
     const previous = mirrored ? readPayload(workspaceId, draftKey) : null
@@ -403,12 +407,20 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
 
     let committed = false
     try {
-      committed = persistIndex(workspaceId, newIndex)
+      committed = creating
+        ? publishRegistration(
+            workspaceId,
+            draftKey,
+            newIndex.entries[draftKey],
+            () => persistIndex(workspaceId, newIndex),
+          )
+        : persistIndex(workspaceId, newIndex)
     } finally {
       if (!committed) {
         if (mirrored) {
           rollbackPayload(workspaceId, draftKey, payload, previous)
         } else if (
+          isEqual(readPayload(workspaceId, draftKey), payload) &&
           !restoreTargetPayload(workspaceId, draftKey, previousPayload)
         ) {
           scopeTokens.delete(workspaceId)
@@ -421,110 +433,26 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     return committed ? null : 'index'
   }
 
-  // Synchronous save and unload cannot wait for a cross-tab mutex, so two
-  // renderers can each publish against the same snapshot. Queue the regressed
-  // slots and entries, then re-apply them against live storage. Web Locks
-  // serialize cooperating tabs when available (secure contexts only); without
-  // them the same pass runs on a microtask. Convergence does not depend on the
-  // lock: every repair write is itself observable, and detection re-queues any
-  // regression a racing write reintroduces. Queues outlive auth and workspace
-  // transitions; each pass re-validates against live storage, the payload gate,
-  // and per-entry `updatedAt`, so late application cannot corrupt a scope.
-  interface SlotRepair {
-    meta: DraftEntryMeta
-    /** True when the slot left the index; its payload re-gates re-registration. */
-    removed: boolean
-  }
-  interface ScopeRepair {
-    batch: Map<string, SlotRepair>
-    running: boolean
-  }
-  const pendingRepairs = new Map<string, ScopeRepair>()
-  onScopeDispose(() => pendingRepairs.clear())
+  const repairs = createDraftRepair(currentWorkspaceId, persistIndex)
+  onScopeDispose(repairs.dispose)
 
-  function queueSlotRepair(
-    scope: string,
-    key: string,
-    meta: DraftEntryMeta,
-    removed: boolean,
-  ): void {
-    let repair = pendingRepairs.get(scope)
-    if (!repair) {
-      repair = { batch: new Map(), running: false }
-      pendingRepairs.set(scope, repair)
+  function allocateSlot(scope: string, index: DraftIndexV2, path: string) {
+    let key = resolveDraftKey(index, path)
+    if (getIndexEntry(index, key)) return key
+    // An unindexed slot may still hold a displaced or in-flight graph.
+    const first = key
+    for (let i = 1; ; i++) {
+      if (!Object.hasOwn(index.entries, key)) {
+        const owner = readRegistration(scope, key)
+        if (owner === undefined) return null
+        const occupied = isPayloadStoreAuthoritative()
+          ? readPayloadRaw(scope, key)
+          : readPayload(scope, key)
+        if (occupied === undefined) return null
+        if (occupied === null && !owner) return key
+      }
+      key = first + ':' + path + ':' + i
     }
-    repair.batch.set(key, { meta, removed })
-    if (!repair.running) runSlotRepair(scope, repair)
-  }
-
-  function runSlotRepair(scope: string, repair: ScopeRepair): void {
-    repair.running = true
-    const locks = draftLocks()
-    if (!locks) {
-      queueMicrotask(() => applySlotRepair(scope, repair))
-      return
-    }
-    void locks
-      .request(`comfy:draft-index:${scope}`, () =>
-        applySlotRepair(scope, repair),
-      )
-      .catch((error: unknown) => {
-        if (pendingRepairs.get(scope) === repair) repair.running = false
-        console.warn(
-          '[Workflow Drafts] Could not verify new draft slots',
-          error,
-        )
-      })
-  }
-
-  function applySlotRepair(scope: string, repair: ScopeRepair): void {
-    if (pendingRepairs.get(scope) !== repair) return
-    if (scope !== currentWorkspaceId() || !isStorageAvailable()) {
-      // Keep the batch: re-arming happens when the scope is current again.
-      repair.running = false
-      return
-    }
-    const batched = [...repair.batch]
-    repair.batch.clear()
-    repair.running = false
-    if (batched.length === 0) return
-    const current = readIndex(scope)
-    if (!current) return
-    const readditions = new Map(
-      batched.filter(([, s]) => s.removed).map(([key, s]) => [key, s.meta]),
-    )
-    const reversions = new Map(
-      batched.filter(([, s]) => !s.removed).map(([key, s]) => [key, s.meta]),
-    )
-    const readded = restoreMissingSlots(current, readditions, (slot) =>
-      readPayload(scope, slot),
-    )
-    const repaired = revertEntriesMetadata(readded, reversions)
-    if (repaired !== current) persistIndex(scope, repaired)
-  }
-
-  /** Re-arms repairs that stayed queued while the scope was not current. */
-  function rearmSlotRepair(scope: string): void {
-    const repair = pendingRepairs.get(scope)
-    if (repair && !repair.running && repair.batch.size > 0)
-      runSlotRepair(scope, repair)
-  }
-
-  /**
-   * Drops queued repairs for `path` and returns their slot keys so deletion can
-   * remove those payloads too. A delayed pass must never resurrect an
-   * intentionally deleted draft.
-   */
-  function forgetPendingRepairs(scope: string, path: string): string[] {
-    const repair = pendingRepairs.get(scope)
-    if (!repair) return []
-    const forgotten: string[] = []
-    for (const [key, slot] of repair.batch) {
-      if (slot.meta.path !== path) continue
-      repair.batch.delete(key)
-      forgotten.push(key)
-    }
-    return forgotten
   }
 
   /**
@@ -545,7 +473,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       : readIndexSnapshot(workspaceId)
     if (index === null) return false
     const base = index ?? createEmptyIndex()
-    const draftKey = resolveDraftKey(base, path)
+    const draftKey = allocateSlot(workspaceId, base, path)
+    if (!draftKey) return false
     const updatedAt = Math.max(
       Date.now(),
       minUpdatedAt,
@@ -569,12 +498,18 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       legacy,
     })
 
+    payload.generation = storedEntry
+      ? storedEntry.generation
+      : Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) =>
+          n.toString(16).padStart(8, '0'),
+        ).join('')
     const attempt = (baseIndex: DraftIndexV2) => {
       const { index: newIndex } = upsertEntry(
         baseIndex,
         path,
         {
           ...indexMeta,
+          generation: payload.generation,
           updatedAt,
           protectedFromEviction: payload.protectedFromEviction === true,
         },
@@ -591,7 +526,13 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
             baseIndex,
             newIndex,
           )
-        : savePayloadBeforeIndex(workspaceId, draftKey, payload, newIndex)
+        : savePayloadBeforeIndex(
+            workspaceId,
+            draftKey,
+            payload,
+            newIndex,
+            !storedEntry,
+          )
     }
 
     const initialFailure = attempt(base)
@@ -630,18 +571,14 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
           lineage: payload.lineage,
         }
       : undefined
-    if (!storedEntry) {
-      queueSlotRepair(
-        workspaceId,
-        draftKey,
-        {
-          ...indexMeta,
-          path,
-          updatedAt,
-          protectedFromEviction: payload.protectedFromEviction === true,
-        },
-        true,
-      )
+    if (!storedEntry || repairs.pending(workspaceId)?.has(draftKey)) {
+      repairs.queue(workspaceId, draftKey, {
+        ...indexMeta,
+        generation: payload.generation,
+        path,
+        updatedAt,
+        protectedFromEviction: payload.protectedFromEviction === true,
+      })
     }
     pendingLineageByPath.delete(lineageKey(workspaceId, path))
     reportedQuotaByDraft.delete(draftId)
@@ -721,7 +658,15 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         )
       )
         break
-      if (!deletePayload(workspaceId, candidate.key)) continue
+      if (
+        !deleteOwnedPayload(
+          workspaceId,
+          candidate.key,
+          candidate.path,
+          current.entries[candidate.key],
+        )
+      )
+        continue
       evictedDrafts++
       reportedQuotaByDraft.delete(lineageKey(workspaceId, candidate.key))
       index = removeKeys(current, [candidate.key])
@@ -811,6 +756,12 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
           )
         },
       )
+      if (removed && candidate.payload.generation)
+        forgetRegistration(
+          workspaceId,
+          candidate.key,
+          candidate.payload.generation,
+        )
       reclaimed ||= removed
     }
     return stillCurrent() && reclaimed
@@ -905,27 +856,60 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const workspaceId = currentWorkspaceId()
     const index = loadIndex(workspaceId)
     if (!index) return false
-    const forgottenKeys = forgetPendingRepairs(workspaceId, path)
-    const slotKey = resolveDraftKey(index, path)
-    const { index: newIndex, removedKey } = removeEntry(index, path)
-
-    // Deletion is durable only when it removes every live slot for the path.
-    // A concurrent stale write can drop the entry while the payload survives;
-    // dropping the payload here is what keeps delayed repair from resurrecting
-    // the draft, because re-registration is payload-gated.
-    if (removedKey && !persistIndex(workspaceId, newIndex)) return false
-
-    const slots = new Set(
-      removedKey ? [removedKey, ...forgottenKeys] : [slotKey, ...forgottenKeys],
-    )
-    let removed = true
+    const { index: next, removedKey } = removeEntry(index, path)
+    const pending = repairs.pending(workspaceId)
+    const slots = new Set([removedKey ?? resolveDraftKey(index, path)])
+    for (const [key, entry] of pending ?? [])
+      if (entry.path === path) slots.add(key)
+    if (removedKey && !persistIndex(workspaceId, next)) return false
     for (const key of slots) {
-      const occupant = getIndexEntry(index, key)
-      if (occupant && occupant.path !== path) continue
-      reportedQuotaByDraft.delete(lineageKey(workspaceId, key))
-      if (!deletePayload(workspaceId, key)) removed = false
+      if (
+        !deleteOwnedPayload(workspaceId, key, path, getIndexEntry(index, key))
+      )
+        return false
     }
-    return removed
+    return true
+  }
+
+  function deleteOwnedPayload(
+    scope: string,
+    key: string,
+    path: string,
+    entry?: DraftEntryMeta,
+  ) {
+    if (entry && entry.path !== path) return true
+    const owner = readRegistration(scope, key)
+    if (owner === undefined) return false
+    const payload = readPayload(scope, key)
+    if (!entry && (!owner || owner.path !== path)) return true
+    if (
+      owner &&
+      (owner.path !== path || owner.generation !== payload?.generation)
+    )
+      return false
+    if (entry && payload && entry.generation !== payload.generation)
+      return false
+    if (payload?.generation && !owner) return false
+    if (!deletePayload(scope, key)) return false
+    if (owner && !forgetRegistration(scope, key, owner.generation)) return false
+    reportedQuotaByDraft.delete(lineageKey(scope, key))
+    return true
+  }
+
+  function publishMove(
+    scope: string,
+    result: NonNullable<ReturnType<typeof moveEntry>>,
+  ) {
+    const key = result.oldKey
+    const entry = result.index.entries[key]
+    if (
+      !publishRegistration(scope, key, entry, () =>
+        persistIndex(scope, result.index),
+      )
+    )
+      return false
+    repairs.queue(scope, key, entry)
+    return true
   }
 
   /**
@@ -961,10 +945,10 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     }
     const result = moveEntry(index, oldPath, newPath, name)
 
-    // Allocated slots stay stable on rename. Only the index is written;
+    // Allocated slots stay stable on rename. Only metadata changes;
     // a failed index write leaves the original payload and owner untouched.
     if (result) {
-      if (!persistIndex(workspaceId, result.index)) return
+      if (!publishMove(workspaceId, result)) return
       reportedQuotaByDraft.delete(lineageKey(workspaceId, result.oldKey))
     }
 
@@ -984,7 +968,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const result = moveEntry(index, oldPath, newPath, name)
     if (!result) return false
 
-    if (!persistIndex(workspaceId, result.index)) return false
+    if (!publishMove(workspaceId, result)) return false
     movePendingLineage(workspaceId, index, oldPath, newPath)
     reportedQuotaByDraft.delete(lineageKey(workspaceId, result.oldKey))
     return true
