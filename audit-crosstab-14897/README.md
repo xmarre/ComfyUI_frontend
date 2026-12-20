@@ -4,4 +4,4 @@
 - Implementation evidence: `mirror/crosstab-14897-20261220` @ `b7573b4a1ddf`. Integration evidence: `mirror/stack-crosstab-20261220` @ `697a07649`.
 - This branch starts at the production head. Audit probes, harnesses and findings live under `audit-crosstab-14897/` and `src/**/audit*.probe.test.ts`.
 
-Status: initial checkpoint before hostile review.
+Status: final. See `AUDIT.md` for the findings, score and evidence index.
