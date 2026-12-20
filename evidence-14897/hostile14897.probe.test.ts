@@ -5,7 +5,7 @@
  * tabs that share storage.
  */
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createEmptyIndex,
@@ -105,12 +105,19 @@ function holdLocks() {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 
+const tabs: { $dispose(): void }[] = []
+
 function otherTab() {
-  const pinia = createPinia()
-  setActivePinia(pinia)
+  setActivePinia(createPinia())
   const store = useWorkflowDraftStoreV2()
+  tabs.push(store)
   return store
 }
+
+/** Each test's tabs close with it, as a page would. */
+afterEach(() => {
+  tabs.splice(0).forEach((store) => store.$dispose())
+})
 
 beforeEach(() => {
   vi.useRealTimers()
@@ -124,7 +131,7 @@ beforeEach(() => {
 
 describe('mixed-version clients', () => {
   it('HX1: a draft last written by a client without generations can be deleted', async () => {
-    const store = useWorkflowDraftStoreV2()
+    const store = otherTab()
     expect(store.saveDraft(A, '{"a":1}', META)).toBe(true)
     await settle()
     legacyWrite(A, '{"a":"legacy"}')
@@ -138,7 +145,7 @@ describe('mixed-version clients', () => {
   })
 
   it('HX2: deleting a displaced legacy draft is not undone by queued repair', async () => {
-    const store = useWorkflowDraftStoreV2()
+    const store = otherTab()
     legacyWrite(A, '{"a":"legacy"}')
     expect(store.getDraft(A)?.data).toBe('{"a":"legacy"}')
     const release = holdLocks()
@@ -158,7 +165,7 @@ describe('mixed-version clients', () => {
 
 describe('same path in two tabs', () => {
   it('HX3: a save of a displaced path in another tab, then deletion, stays deleted for a cold reader', async () => {
-    const tabA = useWorkflowDraftStoreV2()
+    const tabA = otherTab()
     expect(tabA.saveDraft(A, '{"v":"A"}', META)).toBe(true)
     await settle()
     const release = holdLocks()
@@ -186,7 +193,7 @@ describe('same path in two tabs', () => {
   })
 
   it('HX4: a renamed draft and a new draft at its old path stay independent', async () => {
-    const store = useWorkflowDraftStoreV2()
+    const store = otherTab()
     expect(store.saveDraft(A, '{"v":"first"}', META)).toBe(true)
     store.moveDraft(A, B, 'b')
     expect(store.saveDraft(A, '{"v":"second"}', META)).toBe(true)
@@ -204,7 +211,7 @@ describe('same path in two tabs', () => {
 
 describe('generation disagreement', () => {
   it('HX5: a displaced draft whose graph an older client rewrote is recovered', async () => {
-    const store = useWorkflowDraftStoreV2()
+    const store = otherTab()
     expect(store.saveDraft(A, '{"a":1}', META)).toBe(true)
     await settle()
     const updatedAt = Date.now() + 5
@@ -220,7 +227,7 @@ describe('generation disagreement', () => {
   })
 
   it('HX6: two same-path allocations that interleaved still save, read and delete', async () => {
-    const store = useWorkflowDraftStoreV2()
+    const store = otherTab()
     expect(store.saveDraft(A, '{"v":"first"}', META)).toBe(true)
     await settle()
     const key = hashPath(A)

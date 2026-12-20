@@ -37,7 +37,8 @@ function resolveObservation(
   if (owner?.generation !== observed.generation) return null
   const payload = readGraph(scope, key)
   if (!payload) return payload
-  if (payload.generation !== observed.generation) return null
+  if (payload.generation && payload.generation !== observed.generation)
+    return null
   if (!owner)
     return payload.updatedAt ===
       (observed.payloadUpdatedAt ?? observed.updatedAt)
@@ -198,6 +199,13 @@ export function createDraftRepair(
       created: boolean,
     ) {
       if (created || scopes.get(scope)?.batch.has(key)) queue(scope, key, entry)
+    },
+    /** Deletion of a path settles legacy observations without ownership. */
+    forget(scope: string, path: string) {
+      const batch = scopes.get(scope)?.batch
+      if (!batch) return
+      for (const [key, entry] of batch)
+        if (!entry.generation && entry.path === path) batch.delete(key)
     },
     rearm(scope: string) {
       const repair = scopes.get(scope)

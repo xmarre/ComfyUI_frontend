@@ -104,6 +104,11 @@ interface LoadPersistedWorkflowOptions {
   isCurrent?: () => boolean
 }
 
+/** A graph without a generation was written by a client that predates them. */
+function sameGeneration(a?: string, b?: string) {
+  return !a || !b || a === b
+}
+
 export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   // Local commits and resets invalidate in-flight quota recovery.
   const scopeTokens = new Map<string, symbol>()
@@ -137,11 +142,20 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     return scopeWithSubject(getWorkspaceId())
   }
 
-  function replacedGraph(entry: DraftEntryMeta, payload: DraftPayloadV2) {
+  /** A slot written by another allocation of a different path. Interleaved
+   * allocations of one path agree once the registration names the graph. */
+  function replacedGraph(
+    scope: string,
+    key: string,
+    entry: DraftEntryMeta,
+    payload: DraftPayloadV2,
+  ) {
+    if (sameGeneration(entry.generation, payload.generation)) return false
+    const owner = readRegistration(scope, key)
     return (
-      entry.generation &&
-      payload.generation &&
-      entry.generation !== payload.generation
+      !owner ||
+      owner.generation !== payload.generation ||
+      owner.path !== entry.path
     )
   }
 
@@ -164,7 +178,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const draftKey = resolveDraftKey(index, path)
     if (!index.order.includes(draftKey)) return null
     const payload = readPayload(legacyScope, draftKey)
-    if (!payload || replacedGraph(entry, payload)) return null
+    if (!payload || replacedGraph(legacyScope, draftKey, entry, payload))
+      return null
     return {
       data: payload.data,
       name: entry.name,
@@ -454,12 +469,20 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   const repairs = createDraftRepair(currentWorkspaceId, persistIndex)
   onScopeDispose(repairs.dispose)
 
-  function canOverwrite(scope: string, key: string, stored: DraftEntryMeta) {
-    const owner = readRegistration(scope, key)
+  type Registration = ReturnType<typeof readRegistration>
+
+  function canOverwrite(
+    scope: string,
+    key: string,
+    stored: DraftEntryMeta,
+    owner: Registration,
+  ) {
     if (owner === undefined) return false
-    if (!owner) return !stored.generation
-    if (owner.path !== stored.path && owner.updatedAt > stored.updatedAt)
-      return false
+    // The registration names the current allocation of the slot. Another
+    // save of the same path supersedes it; a newer move away does not.
+    if (owner?.path === stored.path) return true
+    if (!owner) return !stored.generation || slotEmpty(scope, key) === true
+    if (owner.updatedAt > stored.updatedAt) return false
     if (stored.generation) return owner.generation === stored.generation
     // A previous client can replace both index entry and graph without a generation.
     const payload = readPayload(scope, key)
@@ -469,21 +492,27 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   function allocateSlot(scope: string, index: DraftIndexV2, path: string) {
     const first = resolveDraftKey(index, path)
     const stored = getIndexEntry(index, first)
-    if (stored) return canOverwrite(scope, first, stored) ? first : null
-    // An unindexed slot may still hold a displaced or in-flight graph.
-    let key = first
-    for (let i = 1; ; i++) {
-      const free = slotAvailable(scope, index, key)
+    if (stored) {
+      const owner = readRegistration(scope, first)
+      return canOverwrite(scope, first, stored, owner)
+        ? { key: first, owner }
+        : null
+    }
+    // An unindexed slot may still hold a displaced or in-flight graph. One of
+    // the same path is superseded rather than left to be restored later.
+    for (let i = 0; ; i++) {
+      const key = i === 0 ? first : first + ':' + path + ':' + i
+      if (Object.hasOwn(index.entries, key)) continue
+      const owner = readRegistration(scope, key)
+      if (owner === undefined) return null
+      if (owner?.path === path) return { key, owner }
+      const free = owner ? false : slotEmpty(scope, key)
       if (free === undefined) return null
-      if (free) return key
-      key = first + ':' + path + ':' + i
+      if (free) return { key, owner }
     }
   }
 
-  function slotAvailable(scope: string, index: DraftIndexV2, key: string) {
-    if (Object.hasOwn(index.entries, key)) return false
-    const owner = readRegistration(scope, key)
-    if (owner !== null) return owner === undefined ? undefined : false
+  function slotEmpty(scope: string, key: string) {
     const occupied = isPayloadStoreAuthoritative()
       ? readPayloadRaw(scope, key)
       : readPayload(scope, key)
@@ -496,6 +525,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     base: DraftIndexV2,
     entry: DraftEntryMeta,
     payload: DraftPayloadV2,
+    owner: Registration,
   ) {
     const { index } = upsertEntry(
       base,
@@ -504,7 +534,11 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       Number.POSITIVE_INFINITY,
       key,
     )
-    const registered = getIndexEntry(base, key)?.generation
+    const registered =
+      getIndexEntry(base, key)?.generation === entry.generation &&
+      !!owner &&
+      owner.generation === entry.generation &&
+      owner.path === entry.path
     if (registered && isPayloadStoreAuthoritative())
       return saveIndexedOverwrite(scope, key, payload, base, index)
     // New allocations and IndexedDB mirror writes stage the graph first.
@@ -537,8 +571,9 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       : readIndexSnapshot(workspaceId)
     if (index === null) return false
     const base = index ?? createEmptyIndex()
-    const draftKey = allocateSlot(workspaceId, base, path)
-    if (!draftKey) return false
+    const slot = allocateSlot(workspaceId, base, path)
+    if (!slot) return false
+    const draftKey = slot.key
     const updatedAt = Math.max(
       Date.now(),
       minUpdatedAt,
@@ -570,7 +605,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       protectedFromEviction: payload.protectedFromEviction === true,
     }
     const attempt = (baseIndex: DraftIndexV2) =>
-      saveEntry(workspaceId, draftKey, baseIndex, entry, payload)
+      saveEntry(workspaceId, draftKey, baseIndex, entry, payload, slot.owner)
     const initialFailure = attempt(base)
     let result: SaveResult = {
       failure: initialFailure,
@@ -887,12 +922,16 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const workspaceId = currentWorkspaceId()
     const index = loadIndex(workspaceId)
     if (!index) return false
+    repairs.forget(workspaceId, path)
     const { index: next, removedKey } = removeEntry(index, path)
     if (!removedKey) return deleteDisplaced(workspaceId, index, path)
     const entry = index.entries[removedKey]
     if (!ownsSlot(workspaceId, removedKey, path, entry)) return false
     if (!persistIndex(workspaceId, next)) return false
-    return deleteOwnedPayload(workspaceId, removedKey, path, entry)
+    return (
+      deleteOwnedPayload(workspaceId, removedKey, path, entry) &&
+      deleteDisplaced(workspaceId, next, path)
+    )
   }
 
   function deleteDisplaced(scope: string, index: DraftIndexV2, path: string) {
@@ -915,14 +954,17 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   ) {
     const owner = readRegistration(scope, key)
     if (owner === undefined || entry.path !== path) return false
-    if (owner?.generation !== entry.generation) return false
     if (owner && owner.path !== path) return false
     const payload = readPayload(scope, key)
     if (!payload)
       return (
         isPayloadStoreAuthoritative() && readPayloadRaw(scope, key) === null
       )
-    return payload.generation === entry.generation
+    if (!owner) return !entry.generation
+    return (
+      sameGeneration(payload.generation, entry.generation) ||
+      payload.generation === owner.generation
+    )
   }
 
   function deleteOwnedPayload(
@@ -933,8 +975,9 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   ) {
     if (!ownsSlot(scope, key, path, entry)) return false
     if (!deletePayload(scope, key)) return false
-    if (entry.generation && !forgetRegistration(scope, key, entry.generation))
-      return false
+    const owner = readRegistration(scope, key)
+    if (owner === undefined) return false
+    if (owner && !forgetRegistration(scope, key, owner.generation)) return false
     reportedQuotaByDraft.delete(lineageKey(scope, key))
     return true
   }
@@ -1084,7 +1127,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       if (!fresh) pruneMissingPayload(path)
       return null
     }
-    if (replacedGraph(entry, payload)) return null
+    if (replacedGraph(workspaceId, draftKey, entry, payload)) return null
     return draftFromPayload(entry, payload)
   }
 

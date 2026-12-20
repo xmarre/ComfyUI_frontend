@@ -734,3 +734,156 @@ describe('draft ownership during reconciliation', () => {
     }
   })
 })
+
+describe('ownership with older clients and repeated allocation', () => {
+  const OTHER = 'workflows/other.json'
+  const SLOT_OTHER = hashPath(OTHER)
+  const paths = () =>
+    Object.values(readIndex(WORKSPACE)?.entries ?? {})
+      .map((entry) => entry.path)
+      .sort((a, b) => a.localeCompare(b))
+
+  function publishWithout(path: string) {
+    const before = readIndex(WORKSPACE)!
+    const updatedAt = Date.now()
+    writePayload(WORKSPACE, SLOT_OTHER, { data: GRAPH_C, updatedAt })
+    const after = upsertEntry(
+      { v: 2, updatedAt, entries: {}, order: [] },
+      OTHER,
+      { name: 'other', isTemporary: true, updatedAt },
+    ).index
+    expect(Object.values(after.entries).some((e) => e.path === path)).toBe(
+      false,
+    )
+    expect(writeIndex(WORKSPACE, after)).toBe(true)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: StorageKeys.draftIndex(WORKSPACE),
+        oldValue: JSON.stringify(before),
+        newValue: JSON.stringify(after),
+      }),
+    )
+  }
+
+  /** A client without generations rewrites the entry and graph of a path. */
+  function writeAsOlderClient(data: string) {
+    const updatedAt = Date.now() + 5
+    writePayload(WORKSPACE, SLOT_A, { data, updatedAt })
+    const index = readIndex(WORKSPACE) ?? {
+      v: 2 as const,
+      updatedAt,
+      entries: {},
+      order: [],
+    }
+    writeIndex(WORKSPACE, {
+      ...index,
+      entries: {
+        ...index.entries,
+        [SLOT_A]: {
+          path: PATH_A,
+          name: 'alpha',
+          isTemporary: false,
+          updatedAt,
+        },
+      },
+      order: [...index.order.filter((key) => key !== SLOT_A), SLOT_A],
+    })
+  }
+
+  function holdLock() {
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (_name: string, run: () => void) => {
+          await held
+          run()
+        },
+      },
+    })
+    return async () => {
+      release()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    }
+  }
+
+  function reopen(store: { $dispose(): void }) {
+    store.$dispose()
+    return useWorkflowDraftStoreV2()
+  }
+
+  it('deletes a draft that an older client rewrote', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writeAsOlderClient(GRAPH_A_EDITED)
+    expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A_EDITED)
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    expect(paths()).toEqual([])
+    expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
+  })
+
+  it('recovers a displaced draft whose graph an older client rewrote', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writePayload(WORKSPACE, SLOT_A, {
+      data: GRAPH_A_EDITED,
+      updatedAt: Date.now() + 5,
+    })
+    publishWithout(PATH_A)
+    await Promise.resolve()
+    expect(reopen(store).getDraft(PATH_A)?.data).toBe(GRAPH_A_EDITED)
+  })
+
+  it('keeps a displaced older-client draft deleted when its repair was queued', async () => {
+    const store = useWorkflowDraftStoreV2()
+    writeAsOlderClient(GRAPH_A)
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    const release = holdLock()
+    publishWithout(PATH_A)
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    await release()
+    expect(paths()).toEqual([OTHER])
+  })
+
+  it('supersedes a displaced allocation when the same path is saved again', async () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const release = holdLock()
+    publishWithout(PATH_A)
+    store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)
+    await release()
+    expect(paths()).toEqual([PATH_A, OTHER])
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    const reader = reopen(store)
+    reader.getDraft(OTHER)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(paths()).toEqual([OTHER])
+    expect(reader.getDraft(PATH_A)).toBeNull()
+  })
+
+  it('reads, saves and deletes after two allocations of one path interleaved', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const ownerKey = `${StorageKeys.prefixes.draftOwner}${WORKSPACE}:${SLOT_A}`
+    const owner = JSON.parse(localStorage.getItem(ownerKey)!)
+    const updatedAt = owner.updatedAt + 1
+    const generation = 'f'.repeat(24)
+    localStorage.setItem(
+      ownerKey,
+      JSON.stringify({
+        ...owner,
+        generation,
+        updatedAt,
+        payloadUpdatedAt: updatedAt,
+      }),
+    )
+    writePayload(WORKSPACE, SLOT_A, { data: GRAPH_C, updatedAt, generation })
+    const reader = reopen(store)
+    expect(reader.getDraft(PATH_A)?.data).toBe(GRAPH_C)
+    expect(reader.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+    expect(reader.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A_EDITED)
+    expect(reader.removeDraft(PATH_A)).toBe(true)
+    expect(paths()).toEqual([])
+    expect(localStorage.getItem(ownerKey)).toBeNull()
+  })
+})

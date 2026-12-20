@@ -45,7 +45,7 @@ export function restoreMissingSlots(
     const payload = read(key)
     if (
       !payload ||
-      payload.generation !== entry.generation ||
+      (payload.generation && payload.generation !== entry.generation) ||
       payload.updatedAt !== (entry.payloadUpdatedAt ?? entry.updatedAt)
     )
       continue
@@ -80,7 +80,9 @@ export function revertEntriesMetadata(
   // Cycles stay with the committed owners.
   for (const key of keys) {
     const entry = observed.get(key)!
-    const stored = index.entries[key]
+    const stored = Object.hasOwn(index.entries, key)
+      ? index.entries[key]
+      : undefined
     if (
       !stored ||
       entry.updatedAt <= stored.updatedAt ||
