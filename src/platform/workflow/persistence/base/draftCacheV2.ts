@@ -56,6 +56,28 @@ export function restoreMissingSlots(
 }
 
 /**
+ * Re-applies observed revisions of entries a concurrent write rewound to an older
+ * `updatedAt`. Only entries whose stored revision is older are replaced, so a
+ * legitimate later mutation always wins and equal revisions stay untouched. The
+ * LRU order is not touched: every key already occupies its slot.
+ */
+export function revertEntriesMetadata(
+  index: DraftIndexV2,
+  observed: ReadonlyMap<string, DraftEntryMeta>,
+): DraftIndexV2 {
+  const entriesByKey: Partial<Record<string, DraftEntryMeta>> = index.entries
+  let entries: Record<string, DraftEntryMeta> | undefined
+  for (const [key, entry] of observed) {
+    const stored = entriesByKey[key]
+    if (!stored || entry.updatedAt <= stored.updatedAt) continue
+    entries ??= { ...index.entries }
+    entries[key] = entry
+  }
+  if (!entries) return index
+  return { v: 2, updatedAt: Date.now(), order: index.order, entries }
+}
+
+/**
  * Creates an empty draft index.
  */
 export function createEmptyIndex(): DraftIndexV2 {
@@ -183,7 +205,9 @@ export function moveEntry(
           ...entry,
           path: newPath,
           name: newName,
-          updatedAt: Date.now(),
+          // Strictly newer than the revision being replaced even inside one
+          // millisecond, so concurrent-snapshot detection can order the writes.
+          updatedAt: Math.max(Date.now(), entry.updatedAt + 1),
         },
       },
     },

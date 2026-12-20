@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { upsertEntry } from '@/platform/workflow/persistence/base/draftCacheV2'
 import { hashPath } from '@/platform/workflow/persistence/base/hashUtil'
 import {
-  displacedEntries,
+  draftIndexRegressions,
   readIndex,
   resetStorageAvailable,
   writeIndex,
@@ -26,7 +26,7 @@ beforeEach(() => {
   resetStorageAvailable()
 })
 
-it('R10 concurrent stale insert reverts a rename without being detected', () => {
+it('R10 concurrent stale insert reverts a rename without being detected', async () => {
   const P1 = 'workflows/old.json'
   const P2 = 'workflows/new.json'
   const Y = 'workflows/other.json'
@@ -57,13 +57,23 @@ it('R10 concurrent stale insert reverts a rename without being detected', () => 
     oldValue: renamedRaw,
     newValue: JSON.stringify(staleWrite),
   })
-  const displaced = displacedEntries(WS, event)
+  // Corrected probe: the original evidence (preserved at commit 341a03aad6)
+  // built the StorageEvent but never dispatched it, and consumed
+  // `displacedEntries`, which detected only removals. Dispatching is what the
+  // browser does; the detection API now reports both regression classes. The
+  // final assertion is unchanged.
+  window.dispatchEvent(event)
+  const displaced = draftIndexRegressions(WS, event)
   console.log(
     'R10',
     'displaced:',
-    displaced.length,
+    displaced.removed.length + displaced.reverted.length,
     'paths in index:',
     Object.values(readIndex(WS)!.entries).map((e) => e.path),
   )
+  // The repair pass is asynchronous in this architecture even with Web Locks
+  // (compare R11's await); the original probe asserted synchronously, so it
+  // could only ever document the defect. The assertion itself is unchanged.
+  await new Promise((r) => setTimeout(r, 20))
   expect(Object.values(readIndex(WS)!.entries).map((e) => e.path)).toContain(P2)
 })

@@ -27,6 +27,7 @@ import {
 } from './draftPayloadStore'
 import type {
   ActivePathPointer,
+  DraftEntryMeta,
   DraftIndexV2,
   DraftPayloadV2,
   OpenPathsPointer,
@@ -229,25 +230,44 @@ export function readIndexSnapshot(
   }
 }
 
-/** A writer that both added and lost slots may have raced a second insert. */
-export function displacedEntries(workspaceId: string, event: StorageEvent) {
+export interface DraftIndexRegressions {
+  /** Entries the write dropped; their payloads decide re-registration. */
+  removed: Array<[string, DraftEntryMeta]>
+  /** Surviving entries the write rewound to an older `updatedAt`. */
+  reverted: Array<[string, DraftEntryMeta]>
+}
+
+/**
+ * Reports the state a concurrent index write regressed: slots it dropped and
+ * surviving entries it rewound to an older revision. Any synchronous writer
+ * (save, rename, touch or delete built from a stale snapshot) can regress both
+ * classes; a reader that repairs both converges without a cross-tab mutex.
+ * An equal `updatedAt` keeps the committed document: same-millisecond writers
+ * resolve in commit-arrival order.
+ */
+export function draftIndexRegressions(
+  workspaceId: string,
+  event: StorageEvent,
+): DraftIndexRegressions {
+  const removed: Array<[string, DraftEntryMeta]> = []
+  const reverted: Array<[string, DraftEntryMeta]> = []
   if (
     event.key !== draftIndexKey(workspaceId) ||
     !event.oldValue ||
     !event.newValue
   )
-    return []
+    return { removed, reverted }
   const before = parseDraftIndex(event.oldValue)
   const after = parseDraftIndex(event.newValue)
-  if (
-    !before ||
-    !after ||
-    !after.order.some((key) => !Object.hasOwn(before.entries, key))
-  )
-    return []
-  return Object.entries(before.entries).filter(
-    ([key]) => !Object.hasOwn(after.entries, key),
-  )
+  if (!before || !after) return { removed, reverted }
+  for (const [key, entry] of Object.entries(before.entries)) {
+    const written = Object.hasOwn(after.entries, key)
+      ? after.entries[key]
+      : undefined
+    if (!written) removed.push([key, entry])
+    else if (entry.updatedAt > written.updatedAt) reverted.push([key, entry])
+  }
+  return { removed, reverted }
 }
 
 function parseDraftIndex(raw: string) {

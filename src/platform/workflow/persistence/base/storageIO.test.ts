@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { setSelectedProjectId } from '@/platform/remote/ingest/selectedProject'
 
+import { draftIndexKey } from './draftPayloadStore'
 import type { DraftIndexV2, DraftPayloadV2 } from './draftTypes'
 import {
   clearActivePath,
@@ -15,6 +16,7 @@ import {
   deleteOrphanPayloads,
   deletePayload,
   deletePayloads,
+  draftIndexRegressions,
   getPayloadKeys,
   markStorageUnavailable,
   measureLocalStorage,
@@ -134,6 +136,97 @@ describe('storageIO', () => {
       expect(index?.order).toEqual(['valid'])
       expect(index?.entries.broken).toBeUndefined()
       expect(index?.entries.valid?.path).toBe('workflows/valid.json')
+    })
+  })
+
+  describe('draftIndexRegressions', () => {
+    const WS = 'ws'
+    const entry = (
+      path: string,
+      updatedAt: number,
+      name = path,
+    ): DraftIndexV2['entries'][string] => ({
+      path,
+      name,
+      isTemporary: false,
+      updatedAt,
+    })
+    const indexWith = (
+      entries: Record<string, DraftIndexV2['entries'][string]>,
+    ): DraftIndexV2 => ({
+      v: 2,
+      updatedAt: Date.now(),
+      order: Object.keys(entries),
+      entries,
+    })
+    const eventFor = (
+      before: DraftIndexV2 | null,
+      after: DraftIndexV2 | null,
+    ) =>
+      new StorageEvent('storage', {
+        key: draftIndexKey(WS),
+        oldValue: before ? JSON.stringify(before) : null,
+        newValue: after ? JSON.stringify(after) : null,
+      })
+
+    it('classifies dropped slots and entries rewound to older revisions', () => {
+      const before = indexWith({
+        kept: entry('a.json', 300),
+        gone: entry('b.json', 100),
+      })
+      const after = indexWith({ kept: entry('a.json', 100, 'stale-name') })
+
+      const regressions = draftIndexRegressions(WS, eventFor(before, after))
+
+      expect(regressions.removed.map(([key]) => key)).toEqual(['gone'])
+      expect(regressions.reverted).toEqual([['kept', entry('a.json', 300)]])
+    })
+
+    it('accepts newer committed revisions and equal-revision ties', () => {
+      const before = indexWith({ kept: entry('a.json', 300) })
+      const newer = indexWith({ kept: entry('a.json', 400) })
+      const tied = indexWith({ kept: entry('a.json', 300, 'arrival-order') })
+
+      expect(
+        draftIndexRegressions(WS, eventFor(before, newer)).reverted,
+      ).toEqual([])
+      // Same-millisecond writers resolve in commit-arrival order: the stored
+      // document is authoritative, so an equal revision is never a regression.
+      const tie = draftIndexRegressions(WS, eventFor(before, tied))
+      expect(tie.reverted).toEqual([])
+      expect(tie.removed).toEqual([])
+    })
+
+    it('ignores events outside the scoped index key', () => {
+      const before = indexWith({ kept: entry('a.json', 300) })
+      const after = indexWith({})
+
+      expect(
+        draftIndexRegressions(WS, {
+          key: draftIndexKey('other'),
+          oldValue: JSON.stringify(before),
+          newValue: JSON.stringify(after),
+        } as unknown as StorageEvent),
+      ).toEqual({ removed: [], reverted: [] })
+    })
+
+    it('stays silent for created, deleted, or unparseable documents', () => {
+      const doc = indexWith({ kept: entry('a.json', 300) })
+      expect(draftIndexRegressions(WS, eventFor(null, doc))).toEqual({
+        removed: [],
+        reverted: [],
+      })
+      expect(draftIndexRegressions(WS, eventFor(doc, null))).toEqual({
+        removed: [],
+        reverted: [],
+      })
+      expect(
+        draftIndexRegressions(WS, {
+          key: draftIndexKey(WS),
+          oldValue: '{',
+          newValue: JSON.stringify(doc),
+        } as unknown as StorageEvent),
+      ).toEqual({ removed: [], reverted: [] })
     })
   })
 

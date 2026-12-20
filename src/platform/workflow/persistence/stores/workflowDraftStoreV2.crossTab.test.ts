@@ -364,6 +364,141 @@ describe('shared draft index mutations', () => {
 })
 
 describe('delayed registration checks', () => {
+  it('re-applies a rename that a stale concurrent insert reverted', async () => {
+    const store = useWorkflowDraftStoreV2()
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    const preRename = readIndex(WORKSPACE)!
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    const renamed = readIndex(WORKSPACE)!
+    const now = Date.now()
+    expect(
+      writePayload(WORKSPACE, hashPath(PATH_C), {
+        data: GRAPH_C,
+        updatedAt: now,
+      }),
+    ).toBe(true)
+    const stale = upsertEntry(
+      preRename,
+      PATH_C,
+      { name: 'gamma', isTemporary: true, updatedAt: now },
+      Number.POSITIVE_INFINITY,
+    ).index
+    writeIndex(WORKSPACE, stale)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: StorageKeys.draftIndex(WORKSPACE),
+        oldValue: JSON.stringify(renamed),
+        newValue: JSON.stringify(stale),
+      }),
+    )
+
+    await vi.waitFor(() =>
+      expect(readIndex(WORKSPACE)?.entries).toMatchObject({
+        [SLOT_A]: { path: PATH_B },
+        [hashPath(PATH_C)]: { path: PATH_C },
+      }),
+    )
+    expect(readIndex(WORKSPACE)!.order).toHaveLength(2)
+    expect(store.getDraft(PATH_B, { fresh: true })?.data).toBe(GRAPH_A)
+  })
+
+  it('repairs a displaced new slot when Web Locks are unavailable', async () => {
+    // Chromium exposes no Web Lock manager on insecure origins such as LAN
+    // HTTP installs; registration recovery must not depend on one.
+    expect(navigator.locks).toBeFalsy()
+    const store = useWorkflowDraftStoreV2()
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    const withA = readIndex(WORKSPACE)!
+    publishStaleCompetingIndex()
+
+    await vi.waitFor(() => expect(readIndex(WORKSPACE)?.order).toHaveLength(2))
+    expect(readIndex(WORKSPACE)!.order).toEqual(
+      expect.arrayContaining([hashPath(PATH_A), hashPath(PATH_B)]),
+    )
+    expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_B, { fresh: true })?.data).toBe(GRAPH_C)
+    // The event handler observed A drop out and back in; the queue converged.
+    expect(withA.order).toEqual([hashPath(PATH_A)])
+  })
+
+  function publishStaleCompetingIndex() {
+    const withA = readIndex(WORKSPACE)!
+    const updatedAt = Date.now()
+    const { index } = upsertEntry(
+      { v: 2, order: [], entries: {}, updatedAt },
+      PATH_B,
+      { name: 'beta', isTemporary: true, updatedAt },
+    )
+    writePayload(WORKSPACE, hashPath(PATH_B), { data: GRAPH_C, updatedAt })
+    writeIndex(WORKSPACE, index)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: StorageKeys.draftIndex(WORKSPACE),
+        oldValue: JSON.stringify(withA),
+        newValue: JSON.stringify(index),
+      }),
+    )
+  }
+
+  it('keeps a deleted draft deleted when its slot was displaced first', async () => {
+    const store = useWorkflowDraftStoreV2()
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: async (_name: string, run: () => void) => {
+          await held
+          run()
+        },
+      },
+    })
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    // A concurrent stale write drops the entry while the payload survives;
+    // deletion must still clear the payload so the held repair cannot return
+    // the draft.
+    writeIndex(WORKSPACE, {
+      v: 2,
+      order: [],
+      entries: {},
+      updatedAt: Date.now(),
+    })
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    vi.unstubAllGlobals()
+
+    expect(readIndex(WORKSPACE)?.order).toEqual([])
+    expect(readPayload(WORKSPACE, SLOT_A)).toBeNull()
+  })
+
+  it('does not replace an equal-revision mutation with a queued observation', async () => {
+    const store = useWorkflowDraftStoreV2()
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    const preRename = readIndex(WORKSPACE)!
+    const renamed = moveEntry(preRename, PATH_A, PATH_B, 'beta')!
+    writeIndex(WORKSPACE, renamed.index)
+    writeIndex(WORKSPACE, preRename)
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: StorageKeys.draftIndex(WORKSPACE),
+        oldValue: JSON.stringify(renamed.index),
+        newValue: JSON.stringify(preRename),
+      }),
+    )
+    // The queued pass drains after this synchronous turn: a newer legitimate
+    // mutation (same-millisecond revisions tie against the queued
+    // observation) must win: repair only replaces strictly older revisions.
+    store.moveDraft(PATH_A, PATH_C, 'gamma')
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(
+      Object.values(readIndex(WORKSPACE)!.entries).map((entry) => entry.path),
+    ).toEqual([PATH_C])
+    expect(store.getDraft(PATH_C, { fresh: true })?.data).toBe(GRAPH_A)
+  })
+
   function holdVerification() {
     const request = vi.fn((_name: string, run: () => void) =>
       Promise.resolve().then(run),
@@ -394,7 +529,12 @@ describe('delayed registration checks', () => {
     expect(readIndex(WORKSPACE)?.order).toEqual([])
   })
 
-  it('cancels a queued repair when the account changes and changes back', async () => {
+  it('completes a queued repair after the account changes and changes back', async () => {
+    // A queued repair is unacknowledged work, not account-scoped cache. Every
+    // pass re-validates the scope, storage state, the payload gate, and the
+    // per-entry revision, so keeping it across an auth round trip cannot apply
+    // stale state to the wrong scope. Dropping it lost the draft permanently
+    // because no later path repairs that scope.
     const store = useWorkflowDraftStoreV2()
     const release = holdVerification()
     store.saveDraft(PATH_A, GRAPH_A, META_A)
@@ -402,7 +542,10 @@ describe('delayed registration checks', () => {
     store.setAuthSubject('other')
     store.setAuthSubject(undefined)
     await release()
-    expect(readIndex(WORKSPACE)?.order).toEqual([hashPath(PATH_B)])
+    expect(readIndex(WORKSPACE)?.order).toEqual([
+      hashPath(PATH_B),
+      hashPath(PATH_A),
+    ])
   })
 
   function publishCompetingIndex() {

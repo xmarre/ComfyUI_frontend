@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   restoreMissingSlots,
+  revertEntriesMetadata,
   createEmptyIndex,
   getEntryByPath,
   getMostRecentKey,
@@ -464,5 +465,112 @@ describe('draftCacheV2', () => {
       expect(result.order).toEqual([])
       expect(result.entries).toEqual({})
     })
+  })
+
+  describe('revertEntriesMetadata', () => {
+    const indexAt = (revision: number) =>
+      upsertEntry(
+        createEmptyIndex(),
+        'workflows/a.json',
+        { name: 'stale', isTemporary: false, updatedAt: revision },
+        Number.POSITIVE_INFINITY,
+        'slot',
+      ).index
+
+    it('restores an entry a concurrent document rewound to an older revision', () => {
+      const current = indexAt(100)
+      const observed = new Map([
+        [
+          'slot',
+          {
+            path: 'workflows/a.json',
+            name: 'newer',
+            isTemporary: false,
+            updatedAt: 300,
+          },
+        ],
+      ])
+
+      const repaired = revertEntriesMetadata(current, observed)
+
+      expect(repaired).not.toBe(current)
+      expect(repaired.entries.slot).toMatchObject({
+        name: 'newer',
+        updatedAt: 300,
+      })
+      expect(repaired.order).toEqual(current.order)
+    })
+
+    it('keeps stored metadata that is at least as new as the observation', () => {
+      const current = indexAt(300)
+      const older = new Map([
+        [
+          'slot',
+          {
+            path: 'workflows/a.json',
+            name: 'older',
+            isTemporary: false,
+            updatedAt: 100,
+          },
+        ],
+      ])
+      const equal = new Map([
+        [
+          'slot',
+          {
+            path: 'workflows/a.json',
+            name: 'tied',
+            isTemporary: false,
+            updatedAt: 300,
+          },
+        ],
+      ])
+
+      expect(revertEntriesMetadata(current, older)).toBe(current)
+      expect(revertEntriesMetadata(current, equal)).toBe(current)
+    })
+
+    it('never invents entries for keys the document dropped', () => {
+      const base = indexAt(100)
+      const repaired = revertEntriesMetadata(
+        base,
+        new Map([
+          [
+            'gone',
+            {
+              path: 'workflows/b.json',
+              name: 'b',
+              isTemporary: false,
+              updatedAt: 300,
+            },
+          ],
+        ]),
+      )
+
+      expect(repaired).toBe(base)
+      expect(Object.keys(repaired.entries)).toEqual(['slot'])
+    })
+  })
+
+  it('keeps move revisions strictly after the entry revision it replaces', () => {
+    const future = Date.now() + 10_000
+    const index = upsertEntry(
+      createEmptyIndex(),
+      'workflows/old.json',
+      { name: 'old', isTemporary: false, updatedAt: future },
+      Number.POSITIVE_INFINITY,
+      'slot',
+    ).index
+
+    const moved = moveEntry(
+      index,
+      'workflows/old.json',
+      'workflows/new.json',
+      'new',
+    )!
+
+    // Concurrent-snapshot ordering relies on strict revision growth even when
+    // the wall clock has not advanced between the two writes.
+    expect(moved.index.entries.slot.updatedAt).toBe(future + 1)
   })
 })
