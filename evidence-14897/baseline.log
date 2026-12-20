@@ -1,0 +1,177 @@
+
+ RUN  v5.0.5 /workspace/scratch/50144856fb8d/work
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/audit14897.rename.probe.test.ts (1 test | 1 failed) 3477ms
+   × R10 concurrent stale insert reverts a rename without being detected 29ms
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1: a renamed slot displaced by a publication that predates its creation is restored
+P1 index paths [ 'workflows/other.json' ] payload.updatedAt 1797803182799 entry undefined
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1b: rename lands while the creation repair is still queued under a held lock
+P1b index paths [ 'workflows/other.json' ]
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H2 pending batch keeps the strongest observation > P2: two stale writers in sequence must not replace a newer queued revision
+P2 index paths [ 'workflows/b.json' ]
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H3 path ownership on delayed metadata restoration > P3: a delayed revert must not give one path two slots
+P3 owners of b.json [
+  [ '98b21bfb', 1797803182904, '{"a":1}' ],
+  [ '1a50c69c', 1797803182904, '{"a":2}' ]
+]
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4a: a transient unreadable index does not lose the queued repair
+P4a faults 1 paths [ 'workflows/other.json' ]
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4b: a quota failure on the repair write does not lose the queued repair
+P4b faults 1 paths [ 'workflows/other.json' ]
+
+stdout | src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H4 deletion must not remove another draft payload > P5: removing a path whose derived slot holds an unindexed renamed draft keeps that payload
+P5 renamed draft payload after removeDraft(a.json) null
+
+ ❯ |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts (8 tests | 7 failed) 3812ms
+   ❯ H1 metadata-only rename, then complete displacement (3)
+     × P1: a renamed slot displaced by a publication that predates its creation is restored 54ms
+     × P1b: rename lands while the creation repair is still queued under a held lock 25ms
+   ❯ H2 pending batch keeps the strongest observation (1)
+     × P2: two stale writers in sequence must not replace a newer queued revision 26ms
+   ❯ H3 path ownership on delayed metadata restoration (1)
+     × P3: a delayed revert must not give one path two slots 24ms
+   ❯ H5 repair batch is not dropped on transient failure (2)
+     × P4a: a transient unreadable index does not lose the queued repair 64ms
+     × P4b: a quota failure on the repair write does not lose the queued repair 66ms
+   ❯ H4 deletion must not remove another draft payload (1)
+     × P5: removing a path whose derived slot holds an unindexed renamed draft keeps that payload 47ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/audit14897.rename.probe.test.ts > R10 concurrent stale insert reverts a rename without being detected
+TypeError: displacedEntries is not a function
+ ❯ src/platform/workflow/persistence/stores/audit14897.rename.probe.test.ts:60:21
+     58|     newValue: JSON.stringify(staleWrite),
+     59|   })
+     60|   const displaced = displacedEntries(WS, event)
+       |                     ^
+     61|   console.log(
+     62|     'R10',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1: a renamed slot displaced by a publication that predates its creation is restored
+AssertionError: expected undefined to be '{"a":1}' // Object.is equality
+
+- Expected:
+"{\"a\":1}"
+
++ Received:
+undefined
+
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:124:7
+    122|     expect(
+    123|       store.getDraft('workflows/renamed.json', { fresh: true })?.data,
+    124|     ).toBe('{"a":1}')
+       |       ^
+    125|   })
+    126|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H1 metadata-only rename, then complete displacement > P1b: rename lands while the creation repair is still queued under a held lock
+AssertionError: expected [ 'workflows/other.json' ] to include 'workflows/renamed.json'
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:137:21
+    135|     await settle()
+    136|     console.log('P1b index paths', paths())
+    137|     expect(paths()).toContain('workflows/renamed.json')
+       |                     ^
+    138|   })
+    139| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H2 pending batch keeps the strongest observation > P2: two stale writers in sequence must not replace a newer queued revision
+AssertionError: expected [ 'workflows/b.json' ] to deeply equal [ 'workflows/c.json' ]
+
+- Expected
++ Received
+
+  [
+-   "workflows/c.json",
++   "workflows/b.json",
+  ]
+
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:157:21
+    155|     await settle()
+    156|     console.log('P2 index paths', paths())
+    157|     expect(paths()).toEqual(['workflows/c.json'])
+       |                     ^
+    158|   })
+    159| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H3 path ownership on delayed metadata restoration > P3: a delayed revert must not give one path two slots
+AssertionError: expected [ [ '98b21bfb', …(1) ], …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:185:20
+    183|       ]),
+    184|     )
+    185|     expect(owners).toHaveLength(1)
+       |                    ^
+    186|   })
+    187| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4a: a transient unreadable index does not lose the queued repair
+AssertionError: expected [ 'workflows/other.json' ] to include 'workflows/a.json'
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:273:19
+    271|     console.log('P4a faults', faults, 'paths', after)
+    272|     expect(faults).toBeGreaterThan(0)
+    273|     expect(after).toContain('workflows/a.json')
+       |                   ^
+    274|   })
+    275|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H5 repair batch is not dropped on transient failure > P4b: a quota failure on the repair write does not lose the queued repair
+AssertionError: expected [ 'workflows/other.json' ] to include 'workflows/a.json'
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:280:19
+    278|     console.log('P4b faults', faults, 'paths', after)
+    279|     expect(faults).toBeGreaterThan(0)
+    280|     expect(after).toContain('workflows/a.json')
+       |                   ^
+    281|   })
+    282| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |frontend| src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts > H4 deletion must not remove another draft payload > P5: removing a path whose derived slot holds an unindexed renamed draft keeps that payload
+AssertionError: expected undefined to be '{"a":1}' // Object.is equality
+
+- Expected:
+"{\"a\":1}"
+
++ Received:
+undefined
+
+ ❯ src/platform/workflow/persistence/stores/auditCrosstab14897.probe.test.ts:297:28
+    295|     const survivor = readPayload(WS, hashPath('workflows/a.json'))
+    296|     console.log('P5 renamed draft payload after removeDraft(a.json)', …
+    297|     expect(survivor?.data).toBe('{"a":1}')
+       |                            ^
+    298|   })
+    299| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  2 failed | 4 passed (6)
+      Tests  8 failed | 13 passed (21)
+   Start at  22:46:16
+   Duration  6.33s (tests 64%, setup 17%, environment 8%, import 6%, transform 4%)
+

@@ -1,0 +1,11 @@
+
+ RUN  v5.0.5 /workspace/scratch/50144856fb8d/work
+
+ ✓ |frontend| src/platform/workflow/persistence/stores/perf14897.probe.test.ts > counts storage operations and parses for the first save and autosaves 17ms
+ ✓ |frontend| src/platform/workflow/persistence/stores/audit14897.rename.probe.test.ts > R10 concurrent stale insert reverts a rename without being detected 27ms
+
+ Test Files  2 passed (2)
+      Tests  2 passed (2)
+   Start at  22:46:52
+   Duration  2.67s (tests 38%, setup 35%, environment 16%, import 9%, transform 2%)
+
