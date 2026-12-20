@@ -403,16 +403,38 @@ export const useWorkflowService = () => {
   const missingNodesErrorStore = useMissingNodesErrorStore()
   const workflowDraftStore = useWorkflowDraftStoreV2()
 
-  const persistActiveWorkflowDraft = (activeWorkflow: ComfyWorkflow) => {
-    if (
-      workflowDraftStore.isPersistencePaused() ||
-      isWorkflowStorageTransitioning() ||
-      !settingStore.get('Comfy.Workflow.Persist') ||
-      !activeWorkflow.path
-    ) {
-      return
-    }
+  function canPersistOutgoing(workflow: ComfyWorkflow) {
+    return (
+      !workflowDraftStore.isPersistencePaused() &&
+      !isWorkflowStorageTransitioning() &&
+      settingStore.get('Comfy.Workflow.Persist') &&
+      Boolean(workflow.path)
+    )
+  }
 
+  function matchesSavedState(
+    workflow: ComfyWorkflow,
+    activeState: ComfyWorkflowJSON,
+    draftState: ComfyWorkflowJSON,
+    { restoreView }: { restoreView: boolean },
+  ) {
+    const savedState = workflow.initialState
+    return (
+      workflow.isPersisted &&
+      !workflow.isModified &&
+      savedState &&
+      ChangeTracker.graphEqual(savedState, activeState) &&
+      (!restoreView ||
+        workflowViewStateEqual(savedState.extra?.ds, draftState.extra?.ds))
+    )
+  }
+
+  function notifyDraftFailure() {
+    if (workflowDraftStore.shouldNotifySaveFailure()) showDraftSaveFailedToast()
+  }
+
+  const persistActiveWorkflowDraft = (activeWorkflow: ComfyWorkflow) => {
+    if (!canPersistOutgoing(activeWorkflow)) return
     const activeState = activeWorkflow.activeState
     if (!activeState) return
 
@@ -420,7 +442,6 @@ export const useWorkflowService = () => {
     if (isUnrecoveredDraftPath(workflowDraftStore.getScope(), draftKey)) {
       return
     }
-    const savedState = activeWorkflow.initialState
     const restoreView = settingStore.get('Comfy.EnableWorkflowViewRestore')
     const draftState = withWorkflowViewState(
       activeState,
@@ -429,19 +450,11 @@ export const useWorkflowService = () => {
     )
     try {
       if (
-        activeWorkflow.isPersisted &&
-        !activeWorkflow.isModified &&
-        savedState &&
-        ChangeTracker.graphEqual(savedState, activeState) &&
-        (!restoreView ||
-          workflowViewStateEqual(savedState.extra?.ds, draftState.extra?.ds))
+        matchesSavedState(activeWorkflow, activeState, draftState, {
+          restoreView,
+        })
       ) {
-        if (
-          !workflowDraftStore.removeDraft(draftKey) &&
-          workflowDraftStore.shouldNotifySaveFailure()
-        ) {
-          showDraftSaveFailedToast()
-        }
+        if (!workflowDraftStore.removeDraft(draftKey)) notifyDraftFailure()
         return
       }
 
@@ -459,16 +472,11 @@ export const useWorkflowService = () => {
         },
       )
 
-      if (saved) {
-        workflowDraftStore.markSaveSucceeded()
-      } else if (workflowDraftStore.shouldNotifySaveFailure()) {
-        showDraftSaveFailedToast()
-      }
+      if (saved) workflowDraftStore.markSaveSucceeded()
+      else notifyDraftFailure()
     } catch (err) {
       console.error('Failed to persist active workflow draft', err)
-      if (workflowDraftStore.shouldNotifySaveFailure()) {
-        showDraftSaveFailedToast()
-      }
+      notifyDraftFailure()
     }
   }
 
