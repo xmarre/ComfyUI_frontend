@@ -233,10 +233,17 @@ export function useWorkflowPersistenceV2() {
       draftState.extra?.ds,
     )
 
+  function canPersist() {
+    return (
+      !draftStore.isPersistencePaused() &&
+      workflowPersistenceEnabled.value &&
+      !isWorkflowStorageTransitioning() &&
+      !isProjectSwitching()
+    )
+  }
+
   function captureTarget() {
-    if (draftStore.isPersistencePaused() || !workflowPersistenceEnabled.value)
-      return
-    if (isWorkflowStorageTransitioning() || isProjectSwitching()) return
+    if (!canPersist()) return
     const activeWorkflow = workflowStore.activeWorkflow
     const tracker = activeWorkflow?.changeTracker
     if (!activeWorkflow || !tracker || !canCaptureCanvas(tracker)) return
@@ -280,6 +287,20 @@ export function useWorkflowPersistenceV2() {
       })
   }
 
+  // Checkpoint flushes bypass this comparison and verify storage again.
+  function alreadyPersisted(
+    cacheKey: string,
+    saveKey: NonNullable<(typeof lastSavedJsonByPath.value)[string]>,
+  ) {
+    const previous = lastSavedJsonByPath.value[cacheKey]
+    return (
+      previous?.instanceId === saveKey.instanceId &&
+      previous.lastModified === saveKey.lastModified &&
+      previous.isModified === saveKey.isModified &&
+      previous.json === saveKey.json
+    )
+  }
+
   const persistCurrentWorkflow = ({ evict = true, force = false } = {}) => {
     const activeWorkflow = captureTarget()
     if (!activeWorkflow) return
@@ -304,18 +325,7 @@ export function useWorkflowPersistenceV2() {
       isModified: activeWorkflow.isModified,
       json: workflowJson,
     }
-    const previous = lastSavedJsonByPath.value[cacheKey]
-
-    // Include modification metadata and workflow identity in the skip key.
-    // Explicit checkpoint flushes verify storage even after a previous save.
-    if (
-      !force &&
-      previous?.instanceId === saveKey.instanceId &&
-      previous.lastModified === saveKey.lastModified &&
-      previous.isModified === saveKey.isModified &&
-      previous.json === saveKey.json
-    )
-      return
+    if (!force && alreadyPersisted(cacheKey, saveKey)) return
 
     if (!saveWorkflowDraft(activeWorkflow, workflowJson, { evict })) {
       persistenceRetryAfterByPath.set(
@@ -765,6 +775,50 @@ export function useWorkflowPersistenceV2() {
     )
   }
 
+  function recoverStartupTabs(
+    storedWorkflows: string[],
+    storedActiveIndex: number,
+  ) {
+    const storedDraftKeys = tabState.getOpenPathDraftKeys()
+    const orphanPaths = pendingOrphanPaths(storedWorkflows, storedDraftKeys)
+    const candidatePaths =
+      orphanPaths.length > 0
+        ? [...storedWorkflows, ...orphanPaths]
+        : storedWorkflows
+    const { restoredPaths, failedPaths } = restoreTemporaryWorkflowsFromDrafts(
+      candidatePaths,
+      {
+        validateGraph: true,
+      },
+    )
+    reconcileStartupDraftKeys(
+      candidatePaths,
+      storedWorkflows[storedActiveIndex],
+      storedDraftKeys,
+      restoredPaths,
+      failedPaths,
+    )
+    const recoveredOrphanPaths = orphanPaths
+      .filter((path) => restoredPaths.has(path))
+      .map((path) => restoredPaths.get(path) ?? path)
+
+    return { storedDraftKeys, recoveredOrphanPaths }
+  }
+
+  async function openRestoredTab(
+    activePath: string | undefined,
+    isRestoreCurrent: () => boolean,
+  ) {
+    const workflow = activePath
+      ? workflowStore.getWorkflowByPath(activePath)
+      : null
+    if (workflow) {
+      await useWorkflowService().openWorkflow(workflow, {
+        isCurrent: isRestoreCurrent,
+      })
+    }
+  }
+
   const restoreSavedTabs = async () =>
     await runWithPersistencePaused(async () => {
       if (!workflowPersistenceEnabled.value) {
@@ -794,26 +848,10 @@ export function useWorkflowPersistenceV2() {
         restorableTabState
 
       if (!isRestoreCurrent()) return
-      const storedDraftKeys = tabState.getOpenPathDraftKeys()
-      const orphanPaths = pendingOrphanPaths(storedWorkflows, storedDraftKeys)
-      const candidatePaths =
-        orphanPaths.length > 0
-          ? [...storedWorkflows, ...orphanPaths]
-          : storedWorkflows
-      const { restoredPaths, failedPaths } =
-        restoreTemporaryWorkflowsFromDrafts(candidatePaths, {
-          validateGraph: true,
-        })
-      reconcileStartupDraftKeys(
-        candidatePaths,
-        storedWorkflows[storedActiveIndex],
-        storedDraftKeys,
-        restoredPaths,
-        failedPaths,
+      const { storedDraftKeys, recoveredOrphanPaths } = recoverStartupTabs(
+        storedWorkflows,
+        storedActiveIndex,
       )
-      const recoveredOrphanPaths = orphanPaths
-        .filter((path) => restoredPaths.has(path))
-        .map((path) => restoredPaths.get(path) ?? path)
 
       if (!isRestoreCurrent()) return
       workflowStore.openWorkflowsInBackground({
@@ -827,15 +865,10 @@ export function useWorkflowPersistenceV2() {
       tabStateRestored = true
       if (openedLinkedWorkflow) return
 
-      const activePath = storedWorkflows[storedActiveIndex]
-      const workflow = activePath
-        ? workflowStore.getWorkflowByPath(activePath)
-        : null
-      if (workflow) {
-        await useWorkflowService().openWorkflow(workflow, {
-          isCurrent: isRestoreCurrent,
-        })
-      }
+      await openRestoredTab(
+        storedWorkflows[storedActiveIndex],
+        isRestoreCurrent,
+      )
       if (isRestoreCurrent()) persistStartupDraftKeys(storedDraftKeys)
     })
 

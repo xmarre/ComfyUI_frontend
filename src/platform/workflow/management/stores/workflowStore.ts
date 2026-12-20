@@ -142,6 +142,16 @@ export const useWorkflowStore = defineStore('workflow', () => {
     void workflowForgotten.trigger(rootGraphId)
   }
 
+  function draftView(workflow: ComfyWorkflow) {
+    const app = useApp()
+    const graph = workflow.graph
+    return graph && app.rootGraphOrUndefined === graph
+      ? app.hasPendingCamera(graph)
+        ? undefined
+        : app.canvasOrUndefined?.ds
+      : workflow.changeTracker?.ds
+  }
+
   registerWorkflowRuntime({
     createChangeTracker: (workflow, initialState) =>
       new (providedChangeTracker())(workflow, initialState),
@@ -157,14 +167,7 @@ export const useWorkflowStore = defineStore('workflow', () => {
         return false
       }
       try {
-        const app = useApp()
-        const graph = workflow.graph
-        const view =
-          graph && app.rootGraphOrUndefined === graph
-            ? app.hasPendingCamera(graph)
-              ? undefined
-              : app.canvasOrUndefined?.ds
-            : workflow.changeTracker?.ds
+        const view = draftView(workflow)
         const draftState = withWorkflowViewState(state, view, {
           enabled: useSettingStore().get('Comfy.EnableWorkflowViewRestore'),
         })

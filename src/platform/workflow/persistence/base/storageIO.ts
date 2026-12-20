@@ -279,12 +279,12 @@ function payloadId(workspaceId: string, draftKey: string): string {
 export function readPayloadRaw(
   workspaceId: string,
   draftKey: string,
-): string | null {
-  if (!isStorageReadable()) return null
+): string | null | undefined {
+  if (!isStorageReadable()) return undefined
   const prefix = localDraftPayloadPrefix(workspaceId)
-  return prefix === null
-    ? null
-    : safeLocalStorage.getItem(`${prefix}${draftKey}`)
+  if (prefix === null) return undefined
+  const result = safeLocalStorage.read(`${prefix}${draftKey}`)
+  return result.ok ? result.value : undefined
 }
 
 /** Writes an exact serialized draft payload. Used for lossless rollback. */
@@ -472,8 +472,11 @@ export function deleteOrphanPayloads(
   for (const key of payloadKeys) {
     // A valid unindexed payload may be between the two writes of a new
     // draft. A cold reader cannot prove it was abandoned.
-    if (indexKeys.has(key) || (preserveValid && readPayload(workspaceId, key)))
-      continue
+    if (indexKeys.has(key)) continue
+    if (preserveValid) {
+      const raw = readPayloadRaw(workspaceId, key)
+      if (!raw || decodeDraftPayload(raw)) continue
+    }
     const latest = readIndexSnapshot(workspaceId)
     if (latest === null || (latest && Object.hasOwn(latest.entries, key)))
       continue

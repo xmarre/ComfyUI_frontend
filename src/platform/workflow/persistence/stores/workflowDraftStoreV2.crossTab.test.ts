@@ -238,32 +238,28 @@ describe('shared draft index mutations', () => {
     expect(writeIndex(WORKSPACE, index)).toBe(true)
   }
 
-  it.each(['touch', 'remove', 'rename', 'tryRename', 'save', 'prune'])(
-    'keeps another tab’s new temporary draft across %s and a cold read',
+  type Store = ReturnType<typeof useWorkflowDraftStoreV2>
+  const mutations: Record<string, (store: Store) => void> = {
+    touch: (store) => store.markDraftUsed(PATH_A),
+    remove: (store) => expect(store.removeDraft(PATH_A)).toBe(true),
+    rename: (store) => store.moveDraft(PATH_A, PATH_C, 'gamma'),
+    tryRename: (store) =>
+      expect(store.tryMoveDraft(PATH_A, PATH_C, 'gamma')).toBe(true),
+    save: (store) =>
+      expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true),
+    prune: (store) => {
+      localStorage.removeItem(PAYLOAD_PREFIX + SLOT_A)
+      expect(store.getDraft(PATH_A)).toBeNull()
+    },
+  }
+
+  it.for(Object.keys(mutations))(
+    'keeps a peer temporary draft across %s and a cold read',
     (operation) => {
       const store = useWorkflowDraftStoreV2()
       expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
       publishTemporaryDraft()
-      switch (operation) {
-        case 'touch':
-          store.markDraftUsed(PATH_A)
-          break
-        case 'remove':
-          expect(store.removeDraft(PATH_A)).toBe(true)
-          break
-        case 'rename':
-          store.moveDraft(PATH_A, PATH_C, 'gamma')
-          break
-        case 'tryRename':
-          expect(store.tryMoveDraft(PATH_A, PATH_C, 'gamma')).toBe(true)
-          break
-        case 'save':
-          expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
-          break
-        case 'prune':
-          localStorage.removeItem(PAYLOAD_PREFIX + SLOT_A)
-          expect(store.getDraft(PATH_A)).toBeNull()
-      }
+      mutations[operation](store)
       store.reset()
       expect(store.getDraft(PATH_B)).toMatchObject({
         data: GRAPH_C,
@@ -271,6 +267,29 @@ describe('shared draft index mutations', () => {
       })
     },
   )
+
+  it('refuses to replace an unreadable index with a single entry', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const key = StorageKeys.draftIndex(WORKSPACE)
+    localStorage.setItem(key, '{')
+    expect(store.saveDraft(PATH_B, GRAPH_C, META_A)).toBe(false)
+    expect(localStorage.getItem(key)).toBe('{')
+    expect(readPayload(WORKSPACE, SLOT_A)?.data).toBe(GRAPH_A)
+  })
+
+  it('reads a scoped legacy confirmation before the storage event arrives', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.setAuthSubject('account')
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const key = StorageKeys.draftPayload(PATH_A, store.getScope())
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), lineage }),
+    )
+    expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+    expect(store.getDraft(PATH_A)?.lineage).toEqual(lineage)
+  })
 
   it('refuses to rename over another tab’s temporary graph', () => {
     const store = useWorkflowDraftStoreV2()
@@ -281,11 +300,15 @@ describe('shared draft index mutations', () => {
     expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_C)
   })
 
-  it.each([undefined, 2])(
+  function seedLineage(store: Store, lineageSeq?: number) {
+    if (lineageSeq) store.setLineage(PATH_A, { ...lineage, lineageSeq })
+  }
+
+  it.for([undefined, 2])(
     'keeps a payload-only confirmation after previously observing sequence %s',
     (lineageSeq) => {
       const store = useWorkflowDraftStoreV2()
-      if (lineageSeq) store.setLineage(PATH_A, { ...lineage, lineageSeq })
+      seedLineage(store, lineageSeq)
       store.saveDraft(PATH_A, GRAPH_A, META_A)
       expect(store.getDraft(PATH_A)?.lineage?.lineageSeq).toBe(lineageSeq)
       const previous = readPayload(WORKSPACE, SLOT_A)!
