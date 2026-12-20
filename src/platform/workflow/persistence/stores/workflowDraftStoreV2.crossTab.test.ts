@@ -220,3 +220,199 @@ describe('workflowDraftStoreV2 across two live tabs', () => {
     expect(countPayloadWrites()).toBe(0)
   })
 })
+
+describe('shared draft index mutations', () => {
+  const lineage = { workflowId: 'wf-a', lineageSeq: 7 }
+
+  function publishTemporaryDraft() {
+    const current = readIndex(WORKSPACE)!
+    const updatedAt = Date.now()
+    const { index } = upsertEntry(current, PATH_B, {
+      name: 'beta',
+      isTemporary: true,
+      updatedAt,
+    })
+    expect(
+      writePayload(WORKSPACE, hashPath(PATH_B), { data: GRAPH_C, updatedAt }),
+    ).toBe(true)
+    expect(writeIndex(WORKSPACE, index)).toBe(true)
+  }
+
+  type Store = ReturnType<typeof useWorkflowDraftStoreV2>
+  const mutations: Record<string, (store: Store) => void> = {
+    touch: (store) => store.markDraftUsed(PATH_A),
+    remove: (store) => expect(store.removeDraft(PATH_A)).toBe(true),
+    rename: (store) => store.moveDraft(PATH_A, PATH_C, 'gamma'),
+    tryRename: (store) =>
+      expect(store.tryMoveDraft(PATH_A, PATH_C, 'gamma')).toBe(true),
+    save: (store) =>
+      expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true),
+    prune: (store) => {
+      localStorage.removeItem(PAYLOAD_PREFIX + SLOT_A)
+      expect(store.getDraft(PATH_A)).toBeNull()
+    },
+  }
+
+  it.for(Object.keys(mutations))(
+    'keeps a peer temporary draft across %s and a cold read',
+    (operation) => {
+      const store = useWorkflowDraftStoreV2()
+      expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+      publishTemporaryDraft()
+      mutations[operation](store)
+      store.reset()
+      expect(store.getDraft(PATH_B)).toMatchObject({
+        data: GRAPH_C,
+        isTemporary: true,
+      })
+    },
+  )
+
+  it('refuses to replace an unreadable index with a single entry', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const key = StorageKeys.draftIndex(WORKSPACE)
+    localStorage.setItem(key, '{')
+    expect(store.saveDraft(PATH_B, GRAPH_C, META_A)).toBe(false)
+    expect(localStorage.getItem(key)).toBe('{')
+    expect(readPayload(WORKSPACE, SLOT_A)?.data).toBe(GRAPH_A)
+  })
+
+  it('reads a scoped legacy confirmation before the storage event arrives', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.setAuthSubject('account')
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const key = StorageKeys.draftPayload(PATH_A, store.getScope())
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), lineage }),
+    )
+    expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+    expect(store.getDraft(PATH_A)?.lineage).toEqual(lineage)
+  })
+
+  it('refuses to rename over another tab’s temporary graph', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publishTemporaryDraft()
+    store.moveDraft(PATH_A, PATH_B, 'beta')
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_B)?.data).toBe(GRAPH_C)
+  })
+
+  function seedLineage(store: Store, lineageSeq?: number) {
+    if (lineageSeq) store.setLineage(PATH_A, { ...lineage, lineageSeq })
+  }
+
+  it.for([undefined, 2])(
+    'keeps a payload-only confirmation after previously observing sequence %s',
+    (lineageSeq) => {
+      const store = useWorkflowDraftStoreV2()
+      seedLineage(store, lineageSeq)
+      store.saveDraft(PATH_A, GRAPH_A, META_A)
+      expect(store.getDraft(PATH_A)?.lineage?.lineageSeq).toBe(lineageSeq)
+      const previous = readPayload(WORKSPACE, SLOT_A)!
+      writePayload(WORKSPACE, SLOT_A, { ...previous, lineage })
+      expect(store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)).toBe(true)
+      expect(readPayload(WORKSPACE, SLOT_A)?.lineage).toEqual(lineage)
+    },
+  )
+
+  it('keeps checkpoint protection when opening and autosaving after a peer checkpoint', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    const index = readIndex(WORKSPACE)!
+    index.entries[SLOT_A].protectedFromEviction = true
+    writeIndex(WORKSPACE, index)
+    writePayload(WORKSPACE, SLOT_A, {
+      ...readPayload(WORKSPACE, SLOT_A)!,
+      protectedFromEviction: true,
+    })
+    store.markDraftUsed(PATH_A)
+    expect(readIndex(WORKSPACE)?.entries[SLOT_A].protectedFromEviction).toBe(
+      true,
+    )
+    store.saveDraft(PATH_A, GRAPH_A_EDITED, META_A)
+    expect(readPayload(WORKSPACE, SLOT_A)?.protectedFromEviction).toBe(true)
+  })
+
+  it('leaves a valid payload between publication and the index commit intact', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writePayload(WORKSPACE, hashPath(PATH_B), {
+      data: GRAPH_C,
+      updatedAt: Date.now(),
+    })
+    store.reset()
+    expect(store.getDraft(PATH_A)?.data).toBe(GRAPH_A)
+    expect(readPayload(WORKSPACE, hashPath(PATH_B))?.data).toBe(GRAPH_C)
+  })
+
+  it('does not republish a removed entry on a stale touch or rename', () => {
+    const store = useWorkflowDraftStoreV2()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    writeIndex(WORKSPACE, {
+      v: 2,
+      entries: {},
+      order: [],
+      updatedAt: Date.now(),
+    })
+    store.markDraftUsed(PATH_A)
+    store.moveDraft(PATH_A, PATH_C, 'gamma')
+    expect(readIndex(WORKSPACE)?.order).toEqual([])
+  })
+})
+
+describe('delayed registration checks', () => {
+  function holdVerification() {
+    const request = vi.fn((_name: string, run: () => void) =>
+      Promise.resolve().then(run),
+    )
+    vi.stubGlobal('navigator', { locks: { request } })
+    return async () => {
+      expect(request).toHaveBeenCalledOnce()
+      await request.mock.results[0].value
+    }
+  }
+
+  it('restores a displaced slot without disturbing the concurrent insertion', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    expect(store.saveDraft(PATH_A, GRAPH_A, META_A)).toBe(true)
+    publishCompetingIndex()
+    await release()
+    expect(store.getDraft(PATH_A, { fresh: true })?.data).toBe(GRAPH_A)
+    expect(store.getDraft(PATH_B, { fresh: true })?.data).toBe(GRAPH_C)
+  })
+
+  it('does not republish a removed draft when the lock becomes available', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    expect(store.removeDraft(PATH_A)).toBe(true)
+    await release()
+    expect(readIndex(WORKSPACE)?.order).toEqual([])
+  })
+
+  it('cancels a queued repair when the account changes and changes back', async () => {
+    const store = useWorkflowDraftStoreV2()
+    const release = holdVerification()
+    store.saveDraft(PATH_A, GRAPH_A, META_A)
+    publishCompetingIndex()
+    store.setAuthSubject('other')
+    store.setAuthSubject(undefined)
+    await release()
+    expect(readIndex(WORKSPACE)?.order).toEqual([hashPath(PATH_B)])
+  })
+
+  function publishCompetingIndex() {
+    const updatedAt = Date.now()
+    const { index } = upsertEntry(
+      { v: 2, order: [], entries: {}, updatedAt },
+      PATH_B,
+      { name: 'beta', isTemporary: true, updatedAt },
+    )
+    writePayload(WORKSPACE, hashPath(PATH_B), { data: GRAPH_C, updatedAt })
+    writeIndex(WORKSPACE, index)
+  }
+})
