@@ -195,8 +195,15 @@ the registration before the shared index and conditionally restore the
 previous registration on failure. A rename retains the graph timestamp
 and advances the metadata revision. An ordinary edit retains the generation
 and updates the graph and index without rewriting the registration.
-Legacy drafts acquire a generation on their next graph save. Unindexed
-legacy payloads without proof of ownership are left intact.
+Legacy drafts acquire a generation on their next graph save. A graph
+without a generation counts as a write by an older client to the same
+allocation. Unindexed legacy payloads without proof of ownership are left
+intact.
+
+The path identifies the logical draft. Allocations of one path that
+interleave across tabs hold the same draft for reads, deletion and repair.
+A save that finds an unindexed registration of its own path supersedes it
+and registers again, so the superseded allocation cannot be restored later.
 
 A stale index publication can displace an entry or revert a rename. Active
 stores coalesce observations by slot and check the current registration,
@@ -204,15 +211,20 @@ payload and destination before publishing a repair. Equal revisions keep
 the committed entry. Web Locks serialize cooperating repairs where available.
 HTTP origins without locks use a microtask. A failed pass retains work for
 one timed retry and subsequent scope access. Cold initialization checks
-unindexed registrations. Explicit deletion verifies ownership again before
-removing a payload. An obsolete path hash alone cannot authorize deletion.
+unindexed registrations. Explicit deletion verifies ownership again,
+withdraws the registration and graph before it publishes the index
+removal, removes unindexed registrations of the same path and drops queued
+legacy observations of that path. A peer that observes the removal then
+finds no evidence to restore the slot. An obsolete path hash alone cannot
+authorize deletion.
 
 These operations do not form a transaction across localStorage keys or
 IndexedDB. Concurrent edits of one graph can still overwrite each other.
-A crash between writes, a lagging mirror, an older client that drops
-generation fields or a destination claimed by another draft can leave
-an unindexed graph. Recovery requires a surviving registration and graph.
-IndexedDB orphan collection still applies after its grace period. A
+A crash between writes, a lagging mirror or a destination claimed by
+another draft can leave an unindexed graph. Recovery requires a surviving
+registration and graph. IndexedDB orphan collection treats a registration
+as a reference, so a registered graph outlives the grace period; other
+unindexed graphs are collected after it. A
 conflicting destination stays with its committed owner. The registration
 adds a small quota cost at creation and rename. New writes can fail when
 there is insufficient space for metadata.
