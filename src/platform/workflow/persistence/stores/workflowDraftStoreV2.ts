@@ -31,10 +31,12 @@ import {
 import {
   publishRegistration,
   readRegistration,
+  registeredSlots,
   forgetRegistration,
 } from '@/platform/workflow/persistence/base/draftOwnership'
 import {
   draftPayloadStorage,
+  encodeDraftPayload,
   isDraftPayloadStoreReady,
   mirroredPayloadBytes,
   reclaimMirroredPayload,
@@ -155,7 +157,13 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const draftKey = resolveDraftKey(index, path)
     if (!index.order.includes(draftKey)) return null
     const payload = readPayload(legacyScope, draftKey)
-    if (!payload) return null
+    if (
+      !payload ||
+      (entry.generation &&
+        payload.generation &&
+        entry.generation !== payload.generation)
+    )
+      return null
     return {
       data: payload.data,
       name: entry.name,
@@ -313,7 +321,13 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const index = stored ?? createEmptyIndex()
     if (scopeTokens.has(workspaceId) || !isStorageAvailable()) return index
     scopeTokens.set(workspaceId, Symbol())
-    if (!stored || !isPayloadStoreAuthoritative()) return index
+    if (!stored) return index
+    for (const slot of registeredSlots(workspaceId)) {
+      if (Object.hasOwn(index.entries, slot)) continue
+      const owner = readRegistration(workspaceId, slot)
+      if (owner) repairs.queue(workspaceId, slot, owner)
+    }
+    if (!isPayloadStoreAuthoritative()) return index
     return cleanLocalIndex(workspaceId, index)
   }
 
@@ -420,7 +434,8 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         if (mirrored) {
           rollbackPayload(workspaceId, draftKey, payload, previous)
         } else if (
-          isEqual(readPayload(workspaceId, draftKey), payload) &&
+          readPayloadRaw(workspaceId, draftKey) ===
+            encodeDraftPayload(payload) &&
           !restoreTargetPayload(workspaceId, draftKey, previousPayload)
         ) {
           scopeTokens.delete(workspaceId)
@@ -438,7 +453,28 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
 
   function allocateSlot(scope: string, index: DraftIndexV2, path: string) {
     let key = resolveDraftKey(index, path)
-    if (getIndexEntry(index, key)) return key
+    const stored = getIndexEntry(index, key)
+    if (stored) {
+      const owner = readRegistration(scope, key)
+      if (owner && !stored.generation && owner.path === path) {
+        const payload = readPayload(scope, key)
+        if (
+          !payload ||
+          payload.generation ||
+          payload.updatedAt !== stored.updatedAt
+        )
+          return null
+        return key
+      }
+      if (
+        owner === undefined ||
+        (owner &&
+          (owner.generation !== stored.generation ||
+            (owner.updatedAt > stored.updatedAt && owner.path !== path)))
+      )
+        return null
+      return key
+    }
     // An unindexed slot may still hold a displaced or in-flight graph.
     const first = key
     for (let i = 1; ; i++) {
@@ -498,18 +534,18 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       legacy,
     })
 
-    payload.generation = storedEntry
-      ? storedEntry.generation
-      : Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) =>
-          n.toString(16).padStart(8, '0'),
-        ).join('')
+    payload.generation =
+      storedEntry?.generation ??
+      Array.from(crypto.getRandomValues(new Uint32Array(3)), (n) =>
+        n.toString(16).padStart(8, '0'),
+      ).join('')
     const attempt = (baseIndex: DraftIndexV2) => {
       const { index: newIndex } = upsertEntry(
         baseIndex,
         path,
         {
           ...indexMeta,
-          generation: payload.generation,
+          ...(payload.generation && { generation: payload.generation }),
           updatedAt,
           protectedFromEviction: payload.protectedFromEviction === true,
         },
@@ -518,6 +554,15 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
       )
       // IndexedDB stages the payload until the next microtask. Roll it back
       // before publication if the synchronous index write fails.
+      if (storedEntry && !storedEntry.generation) {
+        return savePayloadBeforeIndex(
+          workspaceId,
+          draftKey,
+          payload,
+          newIndex,
+          true,
+        )
+      }
       return isPayloadStoreAuthoritative() && getIndexEntry(baseIndex, draftKey)
         ? saveIndexedOverwrite(
             workspaceId,
@@ -745,14 +790,18 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
         lineageKey(workspaceId, candidate.key),
         candidate.payload,
         () => {
+          if (
+            policy.isOpen(candidate.path) ||
+            !policy.matchesSaved(candidate.path, candidate.data)
+          )
+            return false
           const entry = readIndex(workspaceId)?.entries[candidate.key]
           return (
             stillCurrent() &&
             entry?.path === candidate.path &&
             !entry.isTemporary &&
-            isRedundantCopy(candidate.payload, entry) &&
-            !policy.isOpen(candidate.path) &&
-            policy.matchesSaved(candidate.path, candidate.data)
+            entry.generation === candidate.payload.generation &&
+            isRedundantCopy(candidate.payload, entry)
           )
         },
       )
@@ -857,11 +906,28 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const index = loadIndex(workspaceId)
     if (!index) return false
     const { index: next, removedKey } = removeEntry(index, path)
-    const pending = repairs.pending(workspaceId)
     const slots = new Set([removedKey ?? resolveDraftKey(index, path)])
-    for (const [key, entry] of pending ?? [])
-      if (entry.path === path) slots.add(key)
-    if (removedKey && !persistIndex(workspaceId, next)) return false
+    if (!removedKey) {
+      for (const key of registeredSlots(workspaceId))
+        if (
+          !Object.hasOwn(index.entries, key) &&
+          readRegistration(workspaceId, key)?.path === path
+        )
+          slots.add(key)
+      for (const [key, entry] of repairs.pending(workspaceId) ?? [])
+        if (entry.path === path) slots.add(key)
+    }
+    if (removedKey) {
+      const owner = readRegistration(workspaceId, removedKey)
+      if (
+        owner === undefined ||
+        (owner &&
+          (owner.path !== path ||
+            owner.generation !== index.entries[removedKey].generation))
+      )
+        return false
+      if (!persistIndex(workspaceId, next)) return false
+    }
     for (const key of slots) {
       if (
         !deleteOwnedPayload(workspaceId, key, path, getIndexEntry(index, key))
@@ -881,7 +947,10 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const owner = readRegistration(scope, key)
     if (owner === undefined) return false
     const payload = readPayload(scope, key)
-    if (!entry && (!owner || owner.path !== path)) return true
+    if (!entry && (!owner || owner.path !== path)) {
+      reportedQuotaByDraft.delete(lineageKey(scope, key))
+      return true
+    }
     if (
       owner &&
       (owner.path !== path || owner.generation !== payload?.generation)
@@ -902,6 +971,15 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
   ) {
     const key = result.oldKey
     const entry = result.index.entries[key]
+    const before = readRegistration(scope, key)
+    if (
+      before === undefined ||
+      before?.generation !== entry.generation ||
+      (before &&
+        before.updatedAt >= entry.updatedAt &&
+        before.path !== entry.path)
+    )
+      return false
     if (
       !publishRegistration(scope, key, entry, () =>
         persistIndex(scope, result.index),
@@ -1020,6 +1098,12 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const draftKey = resolveDraftKey(index, path)
     if (!index.order.includes(draftKey)) return null
     const payload = readPayload(workspaceId, draftKey)
+    if (
+      payload?.generation &&
+      entry.generation &&
+      payload.generation !== entry.generation
+    )
+      return null
     if (!payload) {
       if (!fresh) pruneMissingPayload(path)
       return null
@@ -1078,6 +1162,7 @@ export const useWorkflowDraftStoreV2 = defineStore('workflowDraftV2', () => {
     const payload = readPayload(workspaceId, draftKey)
     if (
       payload &&
+      payload.generation === index.entries[draftKey].generation &&
       (payload.lineage?.workflowId !== lineage.workflowId ||
         payload.lineage.lineageSeq !== lineage.lineageSeq)
     )

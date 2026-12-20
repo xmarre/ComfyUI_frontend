@@ -5,7 +5,7 @@ import {
   draftLocks,
   draftPayloadStorage,
 } from './draftPayloadStore'
-import type { DraftEntryMeta, DraftIndexV2 } from './draftTypes'
+import type { DraftEntryMeta, DraftIndexV2, DraftPayloadV2 } from './draftTypes'
 import {
   isStorageAvailable,
   readIndexSnapshot,
@@ -32,18 +32,29 @@ function resolveObservation(
   key: string,
   observed: DraftEntryMeta,
 ) {
+  const owner = readRegistration(scope, key)
+  if (owner === undefined) return undefined
+  if (owner && owner.generation !== observed.generation) return null
+  if (!owner && observed.generation) return null
   const payload = readGraph(scope, key)
   if (!payload) return payload
   if (payload.generation !== observed.generation) return null
   const content = observed.payloadUpdatedAt ?? observed.updatedAt
-  if (payload.updatedAt !== content)
-    return payload.updatedAt < content ? undefined : null
-  if (!observed.generation) return { payload, entry: observed }
-  const owner = readRegistration(scope, key)
-  if (owner === undefined) return undefined
-  if (owner?.generation !== observed.generation) return null
+  if (payload.updatedAt < content && !owner) return null
+  if (payload.updatedAt > content && owner) {
+    return {
+      payload,
+      entry: {
+        ...owner,
+        updatedAt: Math.max(owner.updatedAt, payload.updatedAt),
+        payloadUpdatedAt: payload.updatedAt,
+        protectedFromEviction: payload.protectedFromEviction === true,
+      },
+    }
+  }
+  if (payload.updatedAt !== content) return owner ? undefined : null
   const entry =
-    owner.updatedAt >= observed.updatedAt
+    owner && owner.updatedAt > observed.updatedAt
       ? { ...observed, ...owner, payloadUpdatedAt: content }
       : observed
   return { payload, entry }
@@ -54,8 +65,9 @@ function reconcile(
   current: DraftIndexV2,
   batch: Map<string, DraftEntryMeta>,
 ) {
+  const deferred = new Set<string>()
   const valid = new Map<string, DraftEntryMeta>()
-  const payloads = new Map()
+  const payloads = new Map<string, DraftPayloadV2>()
   for (const [key, meta] of batch) {
     const stored = Object.hasOwn(current.entries, key)
       ? current.entries[key]
@@ -67,13 +79,21 @@ function reconcile(
     )
       continue
     const resolved = resolveObservation(scope, key, meta)
-    if (resolved === undefined) return null
+    if (resolved === undefined) {
+      deferred.add(key)
+      continue
+    }
     if (!resolved) continue
     valid.set(key, resolved.entry)
     payloads.set(key, resolved.payload)
   }
   const moved = revertEntriesMetadata(current, valid)
-  return restoreMissingSlots(moved, valid, (key) => payloads.get(key) ?? null)
+  const next = restoreMissingSlots(
+    moved,
+    valid,
+    (key) => payloads.get(key) ?? null,
+  )
+  return { next, deferred }
 }
 
 /** A failed pass gets one delayed retry. Later activity can re-arm the scope. */
@@ -91,13 +111,16 @@ export function createDraftRepair(
     const current = readIndexSnapshot(scope)
     if (current === null) return false
     const batch = new Map(repair.batch)
-    if (current) {
-      const next = reconcile(scope, current, batch)
-      if (!next || (next !== current && !publish(scope, next))) return false
+    if (!current) {
+      repair.batch.clear()
+      return true
     }
+    const { next, deferred } = reconcile(scope, current, batch)
+    if (next !== current && !publish(scope, next)) return false
     for (const [key, entry] of batch)
-      if (repair.batch.get(key) === entry) repair.batch.delete(key)
-    return true
+      if (!deferred.has(key) && repair.batch.get(key) === entry)
+        repair.batch.delete(key)
+    return deferred.size === 0
   }
   function run(scope: string, repair: Repair, retry = true) {
     if (repair.running || scopes.get(scope) !== repair) return
@@ -134,6 +157,12 @@ export function createDraftRepair(
       scopes.set(scope, repair)
     }
     const previous = repair.batch.get(key)
+    if (
+      previous &&
+      previous.generation !== entry.generation &&
+      readRegistration(scope, key)?.generation === previous.generation
+    )
+      return
     if (
       !previous ||
       previous.generation !== entry.generation ||

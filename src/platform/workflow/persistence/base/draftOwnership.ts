@@ -6,6 +6,7 @@ import { StorageKeys } from './storageKeys'
 /** One small independent registration per allocation. Index snapshots cannot
  * roll back ownership. Ordinary edits leave the registration unchanged. */
 interface Registration {
+  isTemporary: boolean
   generation: string
   path: string
   name: string
@@ -31,6 +32,8 @@ export function readRegistration(
     if (
       typeof value === 'object' &&
       value !== null &&
+      'isTemporary' in value &&
+      typeof value.isTemporary === 'boolean' &&
       'generation' in value &&
       typeof value.generation === 'string' &&
       'path' in value &&
@@ -42,6 +45,7 @@ export function readRegistration(
     )
       return {
         generation: value.generation,
+        isTemporary: value.isTemporary,
         path: value.path,
         name: value.name,
         updatedAt: value.updatedAt,
@@ -77,7 +81,13 @@ export function publishRegistration(
   const key = keyFor(scope, slot)
   const before = safeLocalStorage.read(key)
   if (!before.ok) return false
-  const raw = JSON.stringify({ generation, path, name, updatedAt })
+  const raw = JSON.stringify({
+    generation,
+    path,
+    name,
+    updatedAt,
+    isTemporary: entry.isTemporary,
+  })
   if (safeLocalStorage.write(key, raw).result !== 'ok') return false
   let committed = false
   try {
@@ -87,6 +97,22 @@ export function publishRegistration(
     if (!committed && safeLocalStorage.getItem(key) === raw) {
       if (before.value === null) safeLocalStorage.removeItem(key)
       else safeLocalStorage.write(key, before.value)
+    }
+  }
+}
+
+/** Only cold initialization and explicit deletion of a missing path enumerate
+ * registrations. A path hash cannot identify a draft after it moves. */
+export function* registeredSlots(scope: string) {
+  const prefix = StorageKeys.prefixes.draftOwner + scope + ':'
+  for (const key of safeLocalStorage.keys()) {
+    if (!key.startsWith(prefix)) continue
+    const slot = key.slice(prefix.length)
+    if (slot.includes(':')) continue
+    try {
+      yield decodeURIComponent(slot)
+    } catch {
+      continue
     }
   }
 }

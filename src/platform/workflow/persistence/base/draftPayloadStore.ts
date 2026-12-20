@@ -39,7 +39,7 @@ type DraftPayloadMessage = { epoch?: string | null } & (
       durable?: boolean
     }
   | { type: 'settled'; id: string; updatedAt: number; writer: string }
-  | { type: 'delete'; id: string; updatedAt: number }
+  | { type: 'delete'; id: string; updatedAt: number; generation?: string }
   | { type: 'evict'; id: string; payload: DraftPayloadV2 }
   | { type: 'clear' }
 )
@@ -74,7 +74,10 @@ const remoteUnconfirmed = new Map<
   { payload: DraftPayloadV2; writer?: string }
 >()
 const pendingWrites = new Map<string, DraftPayloadV2>()
-const deletedUpTo = new Map<string, number>()
+const deletedUpTo = new Map<
+  string,
+  { updatedAt: number; generation?: string }
+>()
 const ownRescues = new Map<string, { key: string; payload: DraftPayloadV2 }>()
 const retainedLegacyCopies = new Map<string, LegacyMove[]>()
 const bufferedMessages: DraftPayloadMessage[] = []
@@ -153,9 +156,11 @@ function isCurrentPayload(payload: DraftPayloadV2): boolean {
 
 export function localDraftPayloadPrefix(
   workspaceId: string,
-  payload?: DraftPayloadV2,
+  encoded?: DraftPayloadV2,
 ): string | null {
-  if (!synchronizeEpoch() || (payload && payloadEpoch(payload) !== epoch))
+  // encodeDraftPayload just synchronized the epoch for a synchronous write.
+  // The decoder checks it again after setItem.
+  if (encoded ? payloadEpoch(encoded) !== epoch : !synchronizeEpoch())
     return null
   return `${StorageKeys.prefixes.draftPayload}${epoch === null ? '' : `${epoch}|`}${workspaceId}:`
 }
@@ -267,14 +272,32 @@ function isNewerOrSame(
 function acceptPayload(id: string, payload: DraftPayloadV2): boolean {
   if (!isCurrentPayload(payload)) return false
   payload.persistenceEpoch = epoch
-  if (payload.updatedAt <= (deletedUpTo.get(id) ?? -Infinity)) return false
+  const deletion = deletedUpTo.get(id)
+  if (
+    deletion &&
+    (!deletion.generation || deletion.generation === payload.generation) &&
+    payload.updatedAt <= deletion.updatedAt
+  )
+    return false
   if (!isNewerOrSame(payload, mirror.get(id))) return false
   setMirror(id, payload)
   return true
 }
 
-function acceptDelete(id: string, updatedAt: number): void {
-  deletedUpTo.set(id, Math.max(updatedAt, deletedUpTo.get(id) ?? -Infinity))
+function acceptDelete(
+  id: string,
+  updatedAt: number,
+  generation?: string,
+): void {
+  const live = mirror.get(id)
+  if (generation && live && live.generation !== generation) return
+  const previous = deletedUpTo.get(id)
+  if (
+    !previous ||
+    previous.generation !== generation ||
+    previous.updatedAt < updatedAt
+  )
+    deletedUpTo.set(id, { updatedAt, generation })
   const pending = remoteUnconfirmed.get(id)
   if (pending && pending.payload.updatedAt <= updatedAt)
     remoteUnconfirmed.delete(id)
@@ -297,9 +320,13 @@ const keepNewest =
     isNewerOrSame(payload, stored) ? payload : undefined
 
 const deleteUpTo =
-  (updatedAt: number): DraftPayloadDecision =>
+  (updatedAt: number, generation?: string): DraftPayloadDecision =>
   (stored) =>
-    stored && stored.updatedAt <= updatedAt ? null : undefined
+    stored &&
+    (!generation || stored.generation === generation) &&
+    stored.updatedAt <= updatedAt
+      ? null
+      : undefined
 
 export function mirroredPayloadBytes(): number {
   return totalBytes
@@ -559,14 +586,18 @@ export function rollbackMirroredPayload(
   if (previous) queueWrite(id, previous)
 }
 
-function deleteEverywhere(id: string, updatedAt: number): void {
+function deleteEverywhere(
+  id: string,
+  updatedAt: number,
+  generation?: string,
+): void {
   const operationEpoch = epoch
-  acceptDelete(id, updatedAt)
+  acceptDelete(id, updatedAt, generation)
   if (state.storage === 'indexedDB')
     void state.backend
-      .update(id, deleteUpTo(updatedAt), operationEpoch)
+      .update(id, deleteUpTo(updatedAt, generation), operationEpoch)
       .catch(reportPersistFailure)
-  post({ type: 'delete', id, updatedAt, epoch: operationEpoch })
+  post({ type: 'delete', id, updatedAt, generation, epoch: operationEpoch })
 }
 
 export function deleteMirroredPayload(id: string): void {
@@ -575,7 +606,7 @@ export function deleteMirroredPayload(id: string): void {
   const pending = unconfirmed.get(id)
   if (pending && pending.updatedAt <= current.updatedAt) unconfirmed.delete(id)
   removeOwnRescueUpTo(id, current.updatedAt)
-  deleteEverywhere(id, current.updatedAt)
+  deleteEverywhere(id, current.updatedAt, current.generation)
 }
 
 export function deleteMirroredPayloads(match: (id: string) => boolean): void {
@@ -680,7 +711,7 @@ function applyMessage(message: DraftPayloadMessage): void {
       return
     case 'delete':
       if (typeof message.updatedAt === 'number')
-        acceptDelete(message.id, message.updatedAt)
+        acceptDelete(message.id, message.updatedAt, message.generation)
       return
     case 'evict':
       if (isPayload(message.payload)) applyEviction(message.id, message.payload)
@@ -784,7 +815,16 @@ function readStoredPayload(
 function claimSlot(
   entries: Partial<Record<string, DraftEntryMeta>>,
   entry: DraftEntryMeta,
+  original: string,
 ): { key: string; isNew: boolean } {
+  if (
+    entry.generation &&
+    !Object.hasOwn(entries, original) &&
+    !Object.values(entries).some((other) => other?.path === entry.path)
+  ) {
+    entries[original] = entry
+    return { key: original, isNew: true }
+  }
   const key = resolveDraftKey(
     { v: 2, updatedAt: 0, order: [], entries: definedEntries(entries) },
     entry.path,
@@ -812,7 +852,7 @@ function planLegacyScope(
     const key = `${prefix}${draftKey}`
     const stored = entry ? readStoredPayload(key) : null
     if (!entry || !stored) continue
-    const slot = claimSlot(entries, entry)
+    const slot = claimSlot(entries, entry, draftKey)
     if (slot.isNew) added.push(slot.key)
     moves.push({ id: `${scope}:${slot.key}`, key, ...stored })
   }
@@ -1458,7 +1498,8 @@ function collectGarbage(now: number): void {
   const referenced = indexedIds()
   for (const [id, payload] of mirror) {
     if (referenced.has(id) || unconfirmed.has(id)) continue
-    if (payload.updatedAt < cutoff) deleteEverywhere(id, payload.updatedAt)
+    if (payload.updatedAt < cutoff)
+      deleteEverywhere(id, payload.updatedAt, payload.generation)
   }
 }
 
