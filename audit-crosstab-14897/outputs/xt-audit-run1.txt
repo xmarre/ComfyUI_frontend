@@ -1,0 +1,29 @@
+chromium 158.0.8127.88
+[secure] renamedDisplacement env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+FAIL [renamedDisplacement] secure: renamed draft reachable for a fresh reader — read=null index=["workflows/other.json"] payloads=2
+[secure] deletionGhosts env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [deletionGhosts] secure run 0: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+PASS [deletionGhosts] secure run 1: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+PASS [deletionGhosts] secure run 2: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+[secure] threeWriters env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [threeWriters] secure run 0: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[44,40,34,0] (90 saves) quiesceMs=1515 totalMs=1653
+PASS [threeWriters] secure run 1: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[39,38,40,0] (90 saves) quiesceMs=1515.6999999999534 totalMs=1644
+PASS [threeWriters] secure run 2: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[38,39,39,0] (90 saves) quiesceMs=1514.3000000000466 totalMs=1646
+[secure] renameRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [renameRace] secure run 0: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [renameRace] secure run 1: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [renameRace] secure run 2: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60
+[insecure] renamedDisplacement env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+FAIL [renamedDisplacement] insecure: renamed draft reachable for a fresh reader — read=null index=["workflows/other.json"] payloads=2
+[insecure] deletionGhosts env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [deletionGhosts] insecure run 0: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+PASS [deletionGhosts] insecure run 1: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+PASS [deletionGhosts] insecure run 2: all 40 deletions durable, no ghost entries — entries=0 ghosts=0 payloads=0 observerIndexWrites=0
+[insecure] threeWriters env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [threeWriters] insecure run 0: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[44,42,47,0] (90 saves) quiesceMs=1513.5 totalMs=1642
+PASS [threeWriters] insecure run 1: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[56,49,51,0] (90 saves) quiesceMs=1514.2000000000698 totalMs=1645
+PASS [threeWriters] insecure run 2: 90/90 drafts reachable with correct contents — wrongOrMissing=0 dupes=0 ghosts=0 entries=90 payloads=90 indexWrites=[53,41,54,0] (90 saves) quiesceMs=1514.3000000000466 totalMs=1640
+[insecure] renameRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [renameRace] insecure run 0: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [renameRace] insecure run 1: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [renameRace] insecure run 2: 30 renames and 30 concurrent creations all survive — renamedReachable=30 oldNamesBack=0 created=30 dupes=0 ghosts=0 entries=60 payloads=60

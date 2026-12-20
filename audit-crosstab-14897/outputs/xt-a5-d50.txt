@@ -1,0 +1,9 @@
+chromium 158.0.8127.88
+[secure] createRenameRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+PASS [createRenameRace] secure run 0 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [createRenameRace] secure run 1 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [createRenameRace] secure run 2 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+[insecure] createRenameRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+PASS [createRenameRace] insecure run 0 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [createRenameRace] insecure run 1 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+PASS [createRenameRace] insecure run 2 (rename delay 50 ms): 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60

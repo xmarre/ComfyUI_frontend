@@ -1,0 +1,143 @@
+
+ RUN  v5.0.5 /home/user/xt-stack-main
+
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2085:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 3000
+}
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2085:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 3000
+}
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:2085:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 3000
+}
+GET https://huggingface.co/bfl/FLUX.1 401 (Unauthorized)
+GET https://huggingface.co/bfl/FLUX.1 401 (Unauthorized)
+DOMException [NotSupportedError]: Failed to load external stylesheet "https://huggingface.co/front/build/kube-9c160a2/style.css". CSS file loading is disabled.
+    at #loadStyleSheet (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-link-element/HTMLLinkElement.js:380:31)
+    at [connectedToDocument] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-link-element/HTMLLinkElement.js:213:41)
+    at [connectedToNode] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:801:53)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:421:45)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/element/Element.js:1102:62)
+    at HTMLParser.parseEndOfStartTag (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:492:65)
+    at HTMLParser.parse (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:213:34)
+    at HTMLDocument.write (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/document/Document.js:1274:16)
+    at set content (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/detached-browser/DetachedBrowserFrame.js:60:30)
+    at file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/utilities/BrowserFrameNavigator.js:261:31
+DOMException [NotSupportedError]: Failed to load external stylesheet "https://huggingface.co/front/build/kube-9c160a2/katex.css". CSS file loading is disabled.
+    at #loadStyleSheet (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-link-element/HTMLLinkElement.js:380:31)
+    at [connectedToDocument] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-link-element/HTMLLinkElement.js:213:41)
+    at [connectedToNode] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:801:53)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:421:45)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/element/Element.js:1102:62)
+    at HTMLParser.parseEndOfStartTag (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:492:65)
+    at HTMLParser.parse (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:213:34)
+    at HTMLDocument.write (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/document/Document.js:1274:16)
+    at set content (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/detached-browser/DetachedBrowserFrame.js:60:30)
+    at file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/utilities/BrowserFrameNavigator.js:261:31
+DOMException [NotSupportedError]: Failed to load script "https://huggingface.co/js/script.js". JavaScript file loading is disabled.
+    at #loadScript (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-script-element/HTMLScriptElement.js:549:31)
+    at [connectedToDocument] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-script-element/HTMLScriptElement.js:315:33)
+    at [connectedToNode] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:801:53)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:421:45)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/element/Element.js:1102:62)
+    at HTMLParser.parseRawTextElementContent (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:658:61)
+    at HTMLParser.parse (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:248:30)
+    at HTMLDocument.write (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/document/Document.js:1274:16)
+    at set content (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/detached-browser/DetachedBrowserFrame.js:60:30)
+    at file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/utilities/BrowserFrameNavigator.js:261:31
+DOMException [NotSupportedError]: Failed to load script "https://de5282c3ca0c.edge.sdk.awswaf.com/de5282c3ca0c/526cf06acb0d/challenge.js". JavaScript file loading is disabled.
+    at #loadScript (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-script-element/HTMLScriptElement.js:549:31)
+    at [connectedToDocument] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/html-script-element/HTMLScriptElement.js:315:33)
+    at [connectedToNode] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:801:53)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/node/Node.js:421:45)
+    at [appendChild] (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/element/Element.js:1102:62)
+    at HTMLParser.parseRawTextElementContent (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:658:61)
+    at HTMLParser.parse (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/html-parser/HTMLParser.js:248:30)
+    at HTMLDocument.write (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/nodes/document/Document.js:1274:16)
+    at set content (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/detached-browser/DetachedBrowserFrame.js:60:30)
+    at file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/browser/utilities/BrowserFrameNavigator.js:261:31
+Error: getaddrinfo ENOTFOUND stagingplatform.comfy.org
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'stagingplatform.comfy.org'
+}
+DOMException [NetworkError]: Failed to execute "fetch()" on "Window" with URL "https://stagingplatform.comfy.org/profile/builds/build-7/releases/rel-4?utm_source=comfyui&utm_medium=app&utm_content=deployment-build-actions": getaddrinfo ENOTFOUND stagingplatform.comfy.org
+    at Fetch.onError (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/fetch/Fetch.js:540:21)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:internal/http/client:114:11)
+    at TLSSocket.socketErrorListener (node:internal/http/client:774:5)
+    at TLSSocket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Error: getaddrinfo ENOTFOUND platform.comfy.org
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'platform.comfy.org'
+}
+DOMException [NetworkError]: Failed to execute "fetch()" on "Window" with URL "https://platform.comfy.org/profile/deploy?onboarding=comfy_api&utm_source=comfyui&utm_medium=app&utm_content=deploy-to-comfy-api-card": getaddrinfo ENOTFOUND platform.comfy.org
+    at Fetch.onError (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/fetch/Fetch.js:540:21)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:internal/http/client:114:11)
+    at TLSSocket.socketErrorListener (node:internal/http/client:774:5)
+    at TLSSocket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Error: getaddrinfo ENOTFOUND platform.comfy.org
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'platform.comfy.org'
+}
+DOMException [NetworkError]: Failed to execute "fetch()" on "Window" with URL "https://platform.comfy.org/profile/builds/new?step=import&bundle=b-1&workspace=ws-1": getaddrinfo ENOTFOUND platform.comfy.org
+    at Fetch.onError (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/fetch/Fetch.js:540:21)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:internal/http/client:114:11)
+    at TLSSocket.socketErrorListener (node:internal/http/client:774:5)
+    at TLSSocket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Error: getaddrinfo ENOTFOUND platform.comfy.org
+    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:122:26) {
+  errno: -3008,
+  code: 'ENOTFOUND',
+  syscall: 'getaddrinfo',
+  hostname: 'platform.comfy.org'
+}
+DOMException [NetworkError]: Failed to execute "fetch()" on "Window" with URL "https://platform.comfy.org/profile/builds/new?step=import&bundle=b-1&workspace=ws-1": getaddrinfo ENOTFOUND platform.comfy.org
+    at Fetch.onError (file:///home/user/xt-stack-main/node_modules/.pnpm/happy-dom@21.0.4/node_modules/happy-dom/lib/fetch/Fetch.js:540:21)
+    at ClientRequest.emit (node:events:514:20)
+    at emitErrorEvent (node:internal/http/client:114:11)
+    at TLSSocket.socketErrorListener (node:internal/http/client:774:5)
+    at TLSSocket.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+ Test Files  171 passed | 1 skipped (172)
+      Tests  3742 passed | 4 skipped (3746)
+   Start at  21:21:13
+   Duration  124.43s (tests 28%, setup 26%, import 23%, environment 13%, transform 9%, worker 1%)
+

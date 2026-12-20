@@ -1,0 +1,13 @@
+chromium 158.0.8127.88
+[secure] createRenameRace env {"secure":true,"locks":true,"storage":"indexedDB","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v3:personal"}
+FAIL [createRenameRace] secure run 0: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=17 created=30 strayOldNames=1 dupes=0 ghosts=0 entries=48 payloads=60
+FAIL [createRenameRace] secure run 1: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=26 created=30 strayOldNames=1 dupes=0 ghosts=0 entries=57 payloads=60
+PASS [createRenameRace] secure run 2: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=30 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=60 payloads=60
+FAIL [createRenameRace] secure run 3: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=23 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=53 payloads=60
+FAIL [createRenameRace] secure run 4: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=28 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=58 payloads=60
+[insecure] createRenameRace env {"secure":false,"locks":false,"storage":"localStorage","scope":"personal","indexKey":"Comfy.Workflow.DraftIndex.v2:personal"}
+FAIL [createRenameRace] insecure run 0: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=26 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=56 payloads=60
+FAIL [createRenameRace] insecure run 1: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=20 created=30 strayOldNames=1 dupes=0 ghosts=0 entries=51 payloads=60
+FAIL [createRenameRace] insecure run 2: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=24 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=54 payloads=60
+FAIL [createRenameRace] insecure run 3: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=26 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=56 payloads=60
+FAIL [createRenameRace] insecure run 4: 30 create+rename drafts and 30 concurrent creations all reachable — finalReachable=25 created=30 strayOldNames=0 dupes=0 ghosts=0 entries=55 payloads=60
