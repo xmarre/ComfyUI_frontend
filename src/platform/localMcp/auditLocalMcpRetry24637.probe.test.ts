@@ -1,5 +1,6 @@
 import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { watch } from 'vue'
 
 import { useLocalMcpStore } from '@/platform/localMcp/useLocalMcpStore'
 import { getJobDetail } from '@/platform/queue/services/jobOutputCache'
@@ -90,6 +91,34 @@ describe('audit24637: local MCP detail retry across a real run lifecycle', () =>
     await flush()
 
     expect({ starved, afterNextJob: attemptsFor('job-1') }).toMatchSnapshot()
+  })
+
+  it('refresh completion stays observable when snapshots are equivalent', async () => {
+    const queueStore = useQueueStore()
+    vi.mocked(api.getQueue).mockResolvedValue({ Running: [], Pending: [] })
+    vi.mocked(api.getHistory).mockImplementation(async () => [
+      job('job-1', 'completed', 1),
+    ])
+    let completions = 0
+    let taskInvalidations = 0
+    watch(
+      () => queueStore.isLoading,
+      (loading, wasLoading) => {
+        if (wasLoading && !loading) completions++
+      },
+      { flush: 'sync' },
+    )
+    watch(
+      () => queueStore.tasks,
+      () => taskInvalidations++,
+      { flush: 'sync' },
+    )
+
+    await queueStore.update()
+    await queueStore.update()
+    await queueStore.update()
+
+    expect({ completions, taskInvalidations }).toMatchSnapshot()
   })
 
   it('QFN probe 2 rerun: per-job attempts behind the total of 3', async () => {

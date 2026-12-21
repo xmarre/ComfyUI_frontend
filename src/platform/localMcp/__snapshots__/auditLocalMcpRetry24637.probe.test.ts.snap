@@ -20,3 +20,10 @@ exports[`audit24637: local MCP detail retry across a real run lifecycle > counts
   "attempts": 1,
 }
 `;
+
+exports[`audit24637: local MCP detail retry across a real run lifecycle > refresh completion stays observable when snapshots are equivalent 1`] = `
+{
+  "completions": 3,
+  "taskInvalidations": 1,
+}
+`;
