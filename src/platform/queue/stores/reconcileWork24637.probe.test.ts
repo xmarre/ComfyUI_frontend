@@ -111,4 +111,18 @@ describe('reconcileWork24637 probe', () => {
     )
     expect(constructions.mock.calls.length).toBe(historySize)
   })
+  it('leaves the held list as a fresh array on every equivalent snapshot', async () => {
+    const store = useQueueStore()
+    vi.mocked(api.getQueue).mockResolvedValue({ Running: [], Pending: [] })
+    vi.mocked(api.getHistory).mockImplementation(async () => payload())
+
+    await store.update()
+    const held = store.heldTasks
+    const running = store.runningTasks
+
+    await store.update()
+
+    expect(store.runningTasks).toBe(running)
+    expect(store.heldTasks).not.toBe(held)
+  })
 })
