@@ -1,0 +1,310 @@
+39dabadf c36 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1
+f6595087b9a712b4e4de42c124e0803d7bd6052a
+39dabadf c65 2139a2de53dc1725384609820ae8dd36fd497870
+dc020bf8d23f4a63c2b367d862e08d121705efd1
+39dabadf p24637 6075711686ef4cb8619fce6a7c77c498048ad66b
+b2fd3b3d618c90e793573118d9d92e3021bb3b57
+39dabadf c31 03a5c99b0614c90f4ed09721fad99b32b00d55e6
+f420cda76d2316e74f175845263b99f294ed776f
+39dabadf p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e
+5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174
+five-39dabadf 39dabadf p24637 c36 c65 p24766 c31
+33c562183b0537bfaef2a647e856fc8a970aea0e
+reverse-39dabadf 39dabadf c31 p24766 c65 c36 p24637
+33c562183b0537bfaef2a647e856fc8a970aea0e
+alt-39dabadf 39dabadf p24637 c65 p24766 c31 c36
+33c562183b0537bfaef2a647e856fc8a970aea0e
+full-39dabadf 39dabadf p14897 p10841 p24637 c36 c65 p24766 c31 p25020
+9b0ed9c986c974502e68cc94304ec74010a6cae5
+other-39dabadf 39dabadf p10841 p14897 p24637 c65 p24766 c31 p25020 c36
+9b0ed9c986c974502e68cc94304ec74010a6cae5
+latest c36 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1
+1b4e173802d4c25f2dd766c7cf2be3d1b583c94e
+latest c65 2139a2de53dc1725384609820ae8dd36fd497870
+6ef351d9ca48ee401a1fc68a9e35a21c8be7c031
+latest p24637 6075711686ef4cb8619fce6a7c77c498048ad66b
+8fc3223518a9f2ed8eba812389d4becf8ed81410
+latest c31 03a5c99b0614c90f4ed09721fad99b32b00d55e6
+ec3be4097b8149fd4f04e630b9aba1a44938ad7e
+latest p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e
+f5eee66fef5fb7e127904ae97a72de6b2a765453
+five-latest latest p24637 c36 c65 p24766 c31
+30a1fbb8107976276eb55eb65e40ed80cad7897a
+reverse-latest latest c31 p24766 c65 c36 p24637
+30a1fbb8107976276eb55eb65e40ed80cad7897a
+alt-latest latest p24637 c65 p24766 c31 c36
+30a1fbb8107976276eb55eb65e40ed80cad7897a
+full-latest latest p14897 p10841 p24637 c36 c65 p24766 c31 p25020
+79e002f97965c10408a78d9af61e4e7cd1cd544c
+other-latest latest p10841 p14897 p24637 c65 p24766 c31 p25020 c36
+79e002f97965c10408a78d9af61e4e7cd1cd544c
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  4 passed (4)
+      Tests  117 passed (117)
+   Start at  20:44:55
+   Duration  7.93s (tests 28%, setup 27%, import 24%, environment 11%, transform 11%)
+
+0
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  9 passed (9)
+      Tests  163 passed (163)
+   Start at  20:45:37
+   Duration  15.91s (import 29%, setup 28%, tests 22%, environment 11%, transform 9%)
+
+(node:7) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+p24765 158.0.8127.0 {
+  size: [ 120, 120 ],
+  image: 300,
+  videoSource: true,
+  connected: true,
+  readyState: 4,
+  widgets: 1,
+  kind: 'video'
+}
+(node:84) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+final-full-latest 158.0.8127.0 {
+  size: [ 120, 120 ],
+  image: 300,
+  videoSource: false,
+  connected: false,
+  readyState: 0,
+  widgets: 0,
+  kind: 'image'
+}
+import chromium from '@sparticuz/chromium'
+import {chromium as pw} from 'playwright-core'
+import {readFileSync} from 'node:fs'
+import {stripTypeScriptTypes} from 'node:module'
+import {execFileSync} from 'node:child_process'
+function extract(file,start){
+ const s=execFileSync('git',['show',process.argv[2]+':src/composables/'+file+'.ts'],{encoding:'utf8'})
+ return stripTypeScriptTypes(s.slice(s.indexOf(start)).replaceAll('export ',''))
+}
+const b=await pw.launch({args:chromium.args,executablePath:await chromium.executablePath()})
+try {
+const p=await b.newPage()
+p.on('pageerror',console.error)
+const code=`
+const VIDEO_PREVIEW_WIDGET='video-preview', useCanvasInteractions=()=>({}), useNodeOutputStore=()=>({getNodeImageUrls:()=>[window.url]}),getHdrPreviewUrl=()=>null,fitDimensionsToNodeWidth=()=>({minHeight:50,minWidth:50}),t=k=>k,describeImageLoadFailure=async()=>({}), useTelemetry=()=>null
+`+extract('functional/useChainCallback','export function useChainCallback')+'\n'+
+(process.argv[2]==='p24765'?'':extract('node/nodePreviewLifetime','export const activePreviewLoads'))+
+'\n'+extract('node/useNodeImage','const VIDEO_DEFAULT_OPTIONS')+'\nObject.assign(window,{useNodeVideo,useNodeImage})'
+await p.addScriptTag({content:code})
+const data=readFileSync('browser_tests/assets/video/video-preview-square.webm').toString('base64')
+const result=await p.evaluate(async data=>{
+const node={widgets:[],size:[300,300],addDOMWidget(name,type,container){document.body.append(container);const w={name,onRemove:()=>container.remove()};this.widgets.push(w);return w},removeWidget(w){w.onRemove();this.widgets.splice(this.widgets.indexOf(w),1)}}
+let done
+const publish=loader=>new Promise(r=>{done=r;loader.showPreview()})
+const img=window.useNodeImage(node,()=>done()),video=window.useNodeVideo(node,()=>done())
+window.url='data:video/webm;base64,'+data
+await publish(video)
+const v=document.querySelector('video')
+if(!v?.videoWidth)throw Error('fixture failed')
+const size=[v.videoWidth,v.videoHeight]
+window.url=document.createElement('canvas').toDataURL()
+await publish(img)
+await new Promise(r=>setTimeout(r,100))
+return {size,image:node.imgs?.[0].naturalWidth,videoSource:v.hasAttribute('src'),connected:v.isConnected,readyState:v.readyState,widgets:node.widgets.length,kind:node.previewMediaType}
+},data)
+console.log(process.argv[2],b.version(),result)
+}finally{await b.close()}
+diff --git a/packages/api-client/src/ComfyApi.jobOutputs.test.ts b/packages/api-client/src/ComfyApi.jobOutputs.test.ts
+index be5449e1..5577796e 100644
+--- a/packages/api-client/src/ComfyApi.jobOutputs.test.ts
++++ b/packages/api-client/src/ComfyApi.jobOutputs.test.ts
+@@ -147,19 +147,22 @@ describe('job output descriptor compatibility', () => {
+     ).rejects.toThrow('Invalid node output descriptors')
+   })
+ 
+-  it('does not fetch a full record when a job was removed from a compatible server', async () => {
++  it.for([
++    { supported: true, path: '/jobs/removed/outputs' },
++    { supported: false, path: '/jobs/removed' },
++  ])('stops at a missing job on $path', async ({ supported, path }) => {
+     const client = new ComfyApi({
+       isCloud: false,
+       featureFlagOverride: () => undefined,
+       onFreeMemory: () => {},
+     })
+-    vi.spyOn(client, 'getServerFeature').mockReturnValue(true)
++    vi.spyOn(client, 'getServerFeature').mockReturnValue(supported)
+     const fetchApi = vi
+       .spyOn(client, 'fetchApi')
+       .mockImplementation(async () => new Response(null, { status: 404 }))
+ 
+     expect(await client.getJobOutputDescriptors('removed')).toBeUndefined()
+-    expect(fetchApi).toHaveBeenCalledExactlyOnceWith('/jobs/removed/outputs', {
++    expect(fetchApi).toHaveBeenCalledExactlyOnceWith(path, {
+       signal: undefined,
+     })
+   })
+diff --git a/packages/api-client/src/ComfyApi.ts b/packages/api-client/src/ComfyApi.ts
+index 2b8bac7c..ab5048ab 100644
+--- a/packages/api-client/src/ComfyApi.ts
++++ b/packages/api-client/src/ComfyApi.ts
+@@ -1893,7 +1893,11 @@ export class ComfyApi extends EventTarget {
+         revision,
+       )
+     }
+-    const detail = await this.getJobDetail(jobId, signal)
++    const detail = this.ports.isCloud
++      ? await this.getJobDetail(jobId, signal)
++      : await fetchJobDetail(this.fetchApi.bind(this), jobId, signal, {
++          throwOnError: true,
++        })
+     return detail?.outputs
+   }
+ 
+diff --git a/packages/api-client/src/jobs/fetchJobs.ts b/packages/api-client/src/jobs/fetchJobs.ts
+index 729a9133..4a20ac53 100644
+--- a/packages/api-client/src/jobs/fetchJobs.ts
++++ b/packages/api-client/src/jobs/fetchJobs.ts
+@@ -258,6 +258,7 @@ export async function fetchJobDetail(
+   fetchApi: (url: string, init?: RequestInit) => Promise<Response>,
+   jobId: JobId,
+   signal?: AbortSignal,
++  options?: Pick<FetchJobsOptions, 'throwOnError'>,
+ ): Promise<JobDetail | undefined> {
+   try {
+     const res = await fetchApi(`/jobs/${encodeURIComponent(jobId)}`, {
+@@ -265,6 +266,12 @@ export async function fetchJobDetail(
+     })
+ 
+     if (!res.ok) {
++      if (options?.throwOnError) {
++        if (signal?.aborted || res.status === 404) return undefined
++        return Promise.reject(
++          new JobsApiError(`Failed to fetch job detail: ${res.status}`),
++        )
++      }
+       console.warn(`Job not found for job ${jobId}`)
+       return undefined
+     }
+@@ -272,6 +279,8 @@ export async function fetchJobDetail(
+     return zJobDetail.parse(await res.json())
+   } catch (error) {
+     if (signal?.aborted) return undefined
++    if (options?.throwOnError)
++      return Promise.reject(new JobsApiError('Failed to read job detail'))
+     console.error(`Failed to fetch job detail for job ${jobId}:`, error)
+     return undefined
+   }
+diff --git a/src/platform/assets/composables/useJobOutputHistory.ts b/src/platform/assets/composables/useJobOutputHistory.ts
+index 9a846d1a..ef0b744c 100644
+--- a/src/platform/assets/composables/useJobOutputHistory.ts
++++ b/src/platform/assets/composables/useJobOutputHistory.ts
+@@ -418,10 +418,19 @@ export const useJobOutputHistory = createSharedComposable(
+       { flush: 'sync' },
+     )
+ 
++    async function invalidate() {
++      let requestedGeneration = generation
++      await updateHistory(true)
++      while (!disposed && requestedGeneration !== generation) {
++        requestedGeneration = generation
++        await refreshPromise
++      }
++    }
++
+     const outputAssets = {
+       getOutputObserver: getHistoryOutputObserver,
+       hasMore: hasMoreHistory,
+-      invalidate: () => updateHistory(true),
++      invalidate,
+       isLoading: computed(() => historyLoading.value || isLoadingMore.value),
+       items: historyAssets,
+       loadMore: loadMoreHistory,
+diff --git a/src/stores/assetsStore.history.test.ts b/src/stores/assetsStore.history.test.ts
+index cf7cd5a4..016a2101 100644
+--- a/src/stores/assetsStore.history.test.ts
++++ b/src/stores/assetsStore.history.test.ts
+@@ -312,6 +312,43 @@ describe('assetsStore - resolved history outputs', () => {
+     expect(api.getJobOutputDescriptors).toHaveBeenCalledTimes(3)
+   })
+ 
++  it.for([
++    { kind: 'HTTP error', response: () => new Response(null, { status: 503 }) },
++    { kind: 'invalid detail', response: () => Response.json({ id: 'legacy' }) },
++    {
++      kind: 'network error',
++      response: () => Promise.reject(new TypeError('offline')),
++    },
++  ])(
++    'reports a legacy $kind once per publication and retries',
++    async ({ response }) => {
++      const client = new ComfyApi({
++        isCloud: false,
++        featureFlagOverride: () => undefined,
++        onFreeMemory: () => {},
++      })
++      vi.spyOn(client, 'getServerFeature').mockReturnValue(false)
++      const request = vi
++        .spyOn(client, 'fetchApi')
++        .mockImplementation(async () => response())
++      vi.mocked(api.getJobOutputDescriptors).mockImplementation(
++        client.getJobOutputDescriptors.bind(client),
++      )
++      vi.mocked(api.getHistory).mockResolvedValue([job('legacy')])
++      const store = useAssetsStore()
++      await vi.waitFor(() => expect(reportError).toHaveBeenCalledTimes(1))
++      await vi.advanceTimersByTimeAsync(60_000)
++      await store.outputAssets.loadNew()
++      await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2))
++      await vi.advanceTimersByTimeAsync(1)
++      expect(reportError).toHaveBeenCalledTimes(1)
++      expect(reportError).toHaveBeenCalledWith(
++        expect.any(Error),
++        expect.objectContaining({ errorType: 'failure_loading_job_history' }),
++      )
++    },
++  )
++
+   it('releases stalled descriptor attempts so another job can load', async () => {
+     vi.mocked(api.getHistory).mockResolvedValue([
+       job('stalled-a'),
+@@ -546,6 +583,34 @@ describe('assetsStore - resolved history outputs', () => {
+     ])
+   })
+ 
++  it('waits for the replacement window if the workspace changes during invalidation', async () => {
++    const workspace = useTeamWorkspaceStore()
++    const previous = createDeferred<JobListItem[]>()
++    const current = createDeferred<JobListItem[]>()
++    vi.mocked(api.getHistory)
++      .mockResolvedValueOnce([])
++      .mockReturnValueOnce(previous.promise)
++      .mockReturnValue(current.promise)
++    const store = useAssetsStore()
++    await vi.waitFor(() =>
++      expect(toValue(store.outputAssets.isLoading)).toBe(false),
++    )
++    const settled = vi.fn()
++    const pending = store.outputAssets.invalidate().then(settled)
++    await vi.waitFor(() => expect(api.getHistory).toHaveBeenCalledTimes(2))
++    Object.assign(workspace, { activeWorkspaceId: 'target-workspace' })
++    await vi.waitFor(() => expect(api.getHistory).toHaveBeenCalledTimes(3))
++    previous.resolve([job('obsolete')])
++    await vi.advanceTimersByTimeAsync(1)
++    expect(settled).not.toHaveBeenCalled()
++    current.resolve([job('current')])
++    await pending
++    expect(toValue(store.outputAssets.items).map(({ id }) => id)).toEqual([
++      'current',
++    ])
++    expect(api.getHistory).toHaveBeenCalledTimes(3)
++  })
++
+   it('isolates retained history and in-flight pagination across project switches', async () => {
+     const row = (id: string) => ({
+       ...job(id),
+xmarre 54859656+xmarre@users.noreply.github.com 03a5c99b0614c90f4ed09721fad99b32b00d55e6 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f420cda76d2316e74f175845263b99f294ed776f
+xmarre 54859656+xmarre@users.noreply.github.com ea3c6be24c67fd5acb10e0a7fab309542ffd13a1 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f6595087b9a712b4e4de42c124e0803d7bd6052a
+xmarre 54859656+xmarre@users.noreply.github.com 2139a2de53dc1725384609820ae8dd36fd497870 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab dc020bf8d23f4a63c2b367d862e08d121705efd1
