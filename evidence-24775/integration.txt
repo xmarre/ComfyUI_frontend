@@ -1,0 +1,424 @@
+prior 39dabadf p24637 p24636 p24765 p24766 p24731
+a5d0f5f29eed03f57924ead37da8ed53b9164ace
+39dabadf c36 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1
+f6595087b9a712b4e4de42c124e0803d7bd6052a
+39dabadf c65 2139a2de53dc1725384609820ae8dd36fd497870
+dc020bf8d23f4a63c2b367d862e08d121705efd1
+39dabadf p24637 6075711686ef4cb8619fce6a7c77c498048ad66b
+b2fd3b3d618c90e793573118d9d92e3021bb3b57
+39dabadf p24731 9c9fb8650cb1b51f64fc437d967ba07356fdfb25
+61afa0423b78caf727092ba572e23bde78bdf194
+39dabadf p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e
+5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174
+five-39dabadf 39dabadf p24637 c36 c65 p24766 p24731
+56bc1b1fd85814c35961cdb79711c97e6cf2717c
+reverse-39dabadf 39dabadf p24731 p24766 c65 c36 p24637
+56bc1b1fd85814c35961cdb79711c97e6cf2717c
+alt-39dabadf 39dabadf p24637 c65 p24766 p24731 c36
+56bc1b1fd85814c35961cdb79711c97e6cf2717c
+full-39dabadf 39dabadf p14897 p10841 p24637 c36 c65 p24766 p24731 p25020
+e05ae5a42af1e8d8b248434e27c2bfe2ef79040f
+other-39dabadf 39dabadf p10841 p14897 p24637 c65 p24766 p24731 p25020 c36
+e05ae5a42af1e8d8b248434e27c2bfe2ef79040f
+latest c36 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1
+1b4e173802d4c25f2dd766c7cf2be3d1b583c94e
+latest c65 2139a2de53dc1725384609820ae8dd36fd497870
+6ef351d9ca48ee401a1fc68a9e35a21c8be7c031
+latest p24637 6075711686ef4cb8619fce6a7c77c498048ad66b
+8fc3223518a9f2ed8eba812389d4becf8ed81410
+latest p24731 9c9fb8650cb1b51f64fc437d967ba07356fdfb25
+9b3f9ba82922abca99dfb46020c9f949eae6e859
+latest p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e
+f5eee66fef5fb7e127904ae97a72de6b2a765453
+five-latest latest p24637 c36 c65 p24766 p24731
+4c8bb120d3ea08eb6d06d7981fd98d590338cf1e
+reverse-latest latest p24731 p24766 c65 c36 p24637
+4c8bb120d3ea08eb6d06d7981fd98d590338cf1e
+alt-latest latest p24637 c65 p24766 p24731 c36
+4c8bb120d3ea08eb6d06d7981fd98d590338cf1e
+full-latest latest p14897 p10841 p24637 c36 c65 p24766 p24731 p25020
+3c756748b24cd575a9dddcb2f713eb1e6b1a0c0b
+other-latest latest p10841 p14897 p24637 c65 p24766 p24731 p25020 c36
+3c756748b24cd575a9dddcb2f713eb1e6b1a0c0b
+--maxWorkers=2 AssetsListItemPreview.test.ts resultItemUrl.test.ts useRetryableMediaSrc.test.ts JobAssetsList.test.ts queueStore.test.ts useLocalMcpStore.test.ts jobPreviewStore.test.ts useReconnectQueueRefresh.test.ts ComfyApi.jobOutputs.test.ts outputAssetResolver.test.ts useCloudHistoryResolutions.test.ts useOutputStacks.history.test.ts useOutputStacks.test.ts assetExportPlan.test.ts useOutputHistory.test.ts assetsStore.history.test.ts useNodeImage.test.ts clearNodePreviewCacheForValues.test.ts useImageUploadWidget.test.ts LGraphCanvas.startRendering.test.ts GraphCanvas.test.ts
+[error] (node:62) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  22 passed (22)
+      Tests  528 passed (528)
+   Start at  20:40:46
+   Duration  62.34s (transform 26%, import 25%, tests 23%, setup 19%, environment 7%)
+
+0
+$ vitest run AssetsListItemPreview.test.ts
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:36:41
+   Duration  4.00s (transform 36%, import 30%, setup 22%, environment 10%, tests 2%)
+
+$ vitest run AssetsListItemPreview.test.ts
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:36:47
+   Duration  3.06s (import 39%, setup 33%, environment 13%, transform 12%, tests 3%, worker 1%)
+
+$ vitest run AssetsListItemPreview.test.ts
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:36:52
+   Duration  2.73s (import 44%, setup 29%, transform 14%, environment 9%, tests 3%)
+
+$ vitest run AssetsListItemPreview.test.ts
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:36:56
+   Duration  2.57s (import 42%, setup 30%, transform 13%, environment 12%, tests 3%)
+
+$ vitest run AssetsListItemPreview.test.ts
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  20:37:01
+   Duration  2.58s (import 37%, setup 37%, environment 14%, transform 9%, tests 3%)
+
+pnpm exec oxlint --type-aware src/composables/node/useNodeImage.ts src/composables/node/useNodeImage.test.ts src/composables/node/nodePreviewLifetime.ts src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+status=0
+pnpm exec depcruise -- src/composables/node/useNodeImage.ts src/composables/node/useNodeImage.test.ts src/composables/node/nodePreviewLifetime.ts src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+
+✔ no dependency violations found (1469 modules, 8260 dependencies cruised)
+
+status=0
+pnpm exec eslint src/composables/node/useNodeImage.ts src/composables/node/useNodeImage.test.ts src/composables/node/nodePreviewLifetime.ts src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+
+/tmp/media/src/composables/node/useNodeImage.test.ts
+  0:0  warning  File ignored because no matching configuration was supplied
+
+✖ 1 problem (0 errors, 1 warning)
+
+status=0
+pnpm test:unit useNodeImage.test.ts clearNodePreviewCacheForValues.test.ts useImageUploadWidget.test.ts --maxWorkers=2
+$ vitest run useNodeImage.test.ts clearNodePreviewCacheForValues.test.ts useImageUploadWidget.test.ts --maxWorkers=2
+
+ RUN  v5.0.5 /tmp/media
+
+
+ Test Files  3 passed (3)
+      Tests  58 passed (58)
+   Start at  20:39:33
+   Duration  5.17s (import 30%, setup 27%, tests 21%, transform 11%, environment 10%)
+
+status=0
+(node:10) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+158.0.8127.0 PASS duplicate start, RAF stop/restart, reentrant restart, timer stop
+import chromium from '@sparticuz/chromium'
+import {chromium as pw} from 'playwright-core'
+import {readFileSync} from 'node:fs'
+import {stripTypeScriptTypes} from 'node:module'
+const src=readFileSync('src/lib/litegraph/src/LGraphCanvas.ts','utf8')
+const methods=src.slice(src.indexOf('  startRendering(): void'),src.indexOf('  /* LiteGraphCanvas input */',src.indexOf('  startRendering(): void')))
+if (!methods.includes('stopRendering(): void')) throw Error('missing render methods')
+const b=await pw.launch({args:chromium.args,executablePath:await chromium.executablePath()})
+try {
+const p=await b.newPage()
+const errors=[]
+p.on('pageerror',e=>errors.push(String(e)))
+await p.addScriptTag({content:stripTypeScriptTypes(`
+const layoutStore={flushPendingChanges(){}}, LiteGraph={getTime:()=>performance.now()}
+function reportError(e){throw e}
+function runCanvasFramePhase(){}
+window.Loop=class {
+  renderLoopGeneration=0
+  getCanvasWindow(){return window}
+  draws=0
+  _maximumFrameGap=0
+  draw(){this.draws++;this.last_draw_time=performance.now()}
+  ${methods}
+}`)})
+console.log(b.version(),await p.evaluate(async()=>{
+const loop=new window.Loop()
+const check=(v)=>{if(!v) throw Error('incorrect draw count '+loop.draws)}
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+loop.startRendering();loop.startRendering();check(loop.draws===1)
+loop.stopRendering();loop.startRendering();await frame();check(loop.draws===3)
+loop.stopRendering();await frame();check(loop.draws===3)
+const draw=loop.draw.bind(loop)
+loop.draw=()=>{draw();loop.draw=draw;loop.stopRendering();loop.startRendering()}
+loop.startRendering();check(loop.draws===5);await frame();check(loop.draws===6)
+loop.stopRendering();loop._maximumFrameGap=15;loop.startRendering();loop.stopRendering()
+await new Promise(r=>setTimeout(r,70));check(loop.draws===7)
+return 'PASS duplicate start, RAF stop/restart, reentrant restart, timer stop'
+}))
+if(errors.length)throw Error(errors.join())
+}finally{await b.close()}
+diff --git a/src/platform/assets/components/AssetsListItemPreview.test.ts b/src/platform/assets/components/AssetsListItemPreview.test.ts
+index a08d80a3..0a5b1c48 100644
+--- a/src/platform/assets/components/AssetsListItemPreview.test.ts
++++ b/src/platform/assets/components/AssetsListItemPreview.test.ts
+@@ -18,7 +18,7 @@ function mountPreview(previewUrl = thumbnail) {
+ 
+ describe('queue image requests', () => {
+   it('tries the same thumbnail again after a transient failure', async () => {
+-    vi.useFakeTimers()
++    vi.useFakeTimers({ shouldAdvanceTime: false })
+     mountPreview()
+     const failedImage = screen.getByAltText('preview')
+     await fireEvent.error(failedImage)
+@@ -34,7 +34,7 @@ describe('queue image requests', () => {
+ 
+ describe('local thumbnail retry lifetime', () => {
+   it('stops after the bounded retry sequence and keeps the original query', async () => {
+-    vi.useFakeTimers()
++    vi.useFakeTimers({ shouldAdvanceTime: false })
+     mountPreview()
+     async function expectRetryAfter(delay: number) {
+       const failedImage = screen.getByAltText('preview')
+@@ -59,7 +59,7 @@ describe('local thumbnail retry lifetime', () => {
+   })
+ 
+   it('cancels the old retry when the URL changes and cancels pending work on unmount', async () => {
+-    vi.useFakeTimers()
++    vi.useFakeTimers({ shouldAdvanceTime: false })
+     const { rerender, unmount } = mountPreview()
+     await fireEvent.error(screen.getByAltText('preview'))
+     const next = '/api/view?filename=two.jpg&res=128'
+@@ -80,7 +80,7 @@ describe('local thumbnail retry lifetime', () => {
+   })
+ 
+   it('keeps the existing failure behavior for a full-size image', async () => {
+-    vi.useFakeTimers()
++    vi.useFakeTimers({ shouldAdvanceTime: false })
+     mountPreview('/api/view?filename=one.png')
+     await fireEvent.error(screen.getByAltText('preview'))
+     await vi.runAllTimersAsync()
+diff --git a/src/composables/node/nodePreviewLifetime.ts b/src/composables/node/nodePreviewLifetime.ts
+new file mode 100644
+index 00000000..bf394773
+--- /dev/null
++++ b/src/composables/node/nodePreviewLifetime.ts
+@@ -0,0 +1,14 @@
++import type { IBaseWidget } from '@comfyorg/graph-model/widgets'
++
++import type { LGraphNode } from '@/lib/litegraph/src/litegraph'
++
++export const activePreviewLoads = new WeakMap<LGraphNode, AbortController>()
++export const managedVideoWidgets = new WeakMap<LGraphNode, IBaseWidget>()
++
++export function removeManagedVideoWidget(node: LGraphNode) {
++  const widget = managedVideoWidgets.get(node)
++  if (!widget) return
++  managedVideoWidgets.delete(node)
++  node.videoContainer = undefined
++  if (node.widgets?.includes(widget)) node.removeWidget(widget)
++}
+diff --git a/src/composables/node/useNodeImage.test.ts b/src/composables/node/useNodeImage.test.ts
+index f065dbfb..60dc758c 100644
+--- a/src/composables/node/useNodeImage.test.ts
++++ b/src/composables/node/useNodeImage.test.ts
+@@ -1,5 +1,5 @@
+ import { useTelemetry } from '@comfyorg/telemetry'
+-import { describe, expect, it, vi } from 'vitest'
++import { assert, describe, expect, it, vi } from 'vitest'
+ 
+ import {
+   MEDIA_LOAD_TIMEOUT,
+@@ -8,6 +8,7 @@ import {
+   videoFailureMessageKey,
+ } from '@/composables/node/useNodeImage'
+ import { LGraph } from '@/lib/litegraph/src/litegraph'
++import { clearNodePreviewCacheForValues } from '@/platform/assets/integration/clearNodePreviewCacheForValues'
+ import { useCanvasInteractions } from '@/renderer/core/canvas/useCanvasInteractions'
+ import { useDOMWidgetTestNodes } from '@/renderer/extensions/vueNodes/widgets/composables/domWidgetTestUtils'
+ import { useNodeOutputStore } from '@/stores/nodeOutputStore'
+@@ -28,6 +29,20 @@ vi.mock(import('@/utils/imageUtil'), () => ({
+   fitDimensionsToNodeWidth: () => ({ minHeight: 256, minWidth: 256 }),
+ }))
+ 
++function stubImages() {
++  const created: HTMLImageElement[] = []
++  vi.stubGlobal(
++    'Image',
++    class extends Image {
++      constructor() {
++        super()
++        created.push(this)
++      }
++    },
++  )
++  return created
++}
++
+ describe('useNodeVideo', () => {
+   async function setup() {
+     vi.clearAllMocks()
+@@ -50,6 +65,7 @@ describe('useNodeVideo', () => {
+       },
+     )
+ 
++    const imagePreview = useNodeImage(node)
+     const { showPreview } = useNodeVideo(node)
+     showPreview()
+ 
+@@ -57,9 +73,48 @@ describe('useNodeVideo', () => {
+     video.onloadeddata?.(new Event('loadeddata'))
+     await vi.runAllTimersAsync()
+ 
+-    return { node, video }
++    return { node, video, imagePreview, createdVideos }
+   }
+ 
++  it('retires a managed video when an existing image loader publishes', async () => {
++    const { node, video, imagePreview } = await setup()
++    const images = stubImages()
++    vi.mocked(useNodeOutputStore().getNodeImageUrls).mockReturnValue([
++      'one.png',
++    ])
++    imagePreview.showPreview()
++    expect(video.hasAttribute('src')).toBe(true)
++    images[0].dispatchEvent(new Event('load'))
++    await vi.advanceTimersByTimeAsync(1)
++
++    expect(node.imgs?.[0]).toBe(images[0])
++    expect(video.hasAttribute('src')).toBe(false)
++    expect(node.videoContainer).toBeUndefined()
++    expect(node.previewMediaType).toBe('image')
++    expect(
++      node.widgets?.some((widget) => widget.name === 'video-preview'),
++    ).toBe(false)
++  })
++
++  it('retires loaded and pending videos when a referenced file is deleted', async () => {
++    const { node, video, createdVideos } = await setup()
++    node.addWidget('text', 'file', 'clip.mp4', () => {})
++    const preview = useNodeVideo(node)
++    preview.showPreview()
++    const pending = createdVideos[1]
++    assert.exists(node.graph)
++    clearNodePreviewCacheForValues(node.graph, new Set(['clip.mp4']), vi.fn())
++    pending.dispatchEvent(new Event('loadeddata'))
++    await vi.advanceTimersByTimeAsync(1)
++
++    expect(video.hasAttribute('src')).toBe(false)
++    expect(pending.hasAttribute('src')).toBe(false)
++    expect(node.videoContainer).toBeUndefined()
++    expect(
++      node.widgets?.some((widget) => widget.name === 'video-preview'),
++    ).toBe(false)
++  })
++
+   it('creates a video-preview widget and forwards canvas events while alive', async () => {
+     const { node, video } = await setup()
+ 
+@@ -90,20 +145,6 @@ describe('useNodeVideo', () => {
+ })
+ 
+ describe('canvas node media failure telemetry', () => {
+-  function stubImages() {
+-    const created: HTMLImageElement[] = []
+-    vi.stubGlobal(
+-      'Image',
+-      class extends Image {
+-        constructor() {
+-          super()
+-          created.push(this)
+-        }
+-      },
+-    )
+-    return created
+-  }
+-
+   // Advances just enough to drain microtasks. `runAllTimersAsync` would fire
+   // the 8192ms media timeout and turn an error into a spurious stall.
+   const flush = () => vi.advanceTimersByTimeAsync(1)
+diff --git a/src/composables/node/useNodeImage.ts b/src/composables/node/useNodeImage.ts
+index 68dddf8d..97fc1906 100644
+--- a/src/composables/node/useNodeImage.ts
++++ b/src/composables/node/useNodeImage.ts
+@@ -2,6 +2,11 @@ import { useTelemetry } from '@comfyorg/telemetry'
+ import type { ImageLoadFailureMetadata } from '@comfyorg/telemetry/types'
+ 
+ import { useChainCallback } from '@/composables/functional/useChainCallback'
++import {
++  activePreviewLoads,
++  managedVideoWidgets,
++  removeManagedVideoWidget,
++} from '@/composables/node/nodePreviewLifetime'
+ import { VIDEO_PREVIEW_WIDGET } from '@/core/graph/subgraph/preview/mediaPreviewName'
+ import { t } from '@/i18n'
+ import type { LGraph, LGraphNode } from '@/lib/litegraph/src/litegraph'
+@@ -53,7 +58,6 @@ const createContainer = () => {
+   return container
+ }
+ 
+-const activePreviewLoads = new WeakMap<LGraphNode, AbortController>()
+ const managedVideos = new WeakSet<HTMLVideoElement>()
+ 
+ function releaseMediaElement(element: MediaElement) {
+@@ -239,6 +243,8 @@ export const useNodeImage = (node: LGraphNode, callback?: () => void) => {
+   }
+ 
+   const onLoaded = (elements: HTMLImageElement[]) => {
++    removeManagedVideoWidget(node)
++    node.previewMediaType = 'image'
+     node.imageIndex = null
+     node.imgs = elements
+     callback?.()
+@@ -303,6 +309,7 @@ export const useNodeVideo = (node: LGraphNode, callback?: () => void) => {
+           hideOnZoom: false,
+         },
+       )
++      managedVideoWidgets.set(node, widget)
+       widget.serialize = false
+       widget.computeLayoutSize = () => ({ minHeight, minWidth })
+ 
+@@ -320,6 +327,7 @@ export const useNodeVideo = (node: LGraphNode, callback?: () => void) => {
+   }
+ 
+   const showInContainer = (element: HTMLElement) => {
++    node.previewMediaType = 'video'
+     if (!node.videoContainer) {
+       node.videoContainer = createContainer()
+       addVideoDomWidget(node.videoContainer)
+diff --git a/src/platform/assets/integration/clearNodePreviewCacheForValues.ts b/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+index 02020cb4..2e5da13b 100644
+--- a/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
++++ b/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+@@ -1,3 +1,7 @@
++import {
++  activePreviewLoads,
++  removeManagedVideoWidget,
++} from '@/composables/node/nodePreviewLifetime'
+ import type {
+   LGraph,
+   LGraphNode,
+@@ -55,6 +59,8 @@ export function clearNodePreviewCacheForValues(
+ ): void {
+   if (deletedValues.size === 0) return
+   for (const node of findNodesReferencingValues(rootGraph, deletedValues)) {
++    activePreviewLoads.get(node)?.abort()
++    removeManagedVideoWidget(node)
+     removeOutputsForNode(node)
+     node.imgs = undefined
+     node.videoContainer = undefined
