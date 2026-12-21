@@ -1,0 +1,335 @@
+import {fetchJobOutputDescriptors,fetchJobDetail} from '@comfyorg/api-client/fetchJobs'
+import type { TaskOutput } from '@comfyorg/api-client/executionTypes'
+import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
+import { TaskItemImpl } from '@comfyorg/api-client/jobs/taskItem'
+import { reportError } from '@comfyorg/telemetry/reportError'
+import { appendFileSync } from 'node:fs'
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { mapTaskOutputToAssetItem } from '@/platform/assets/adapters/outputAssetMappers'
+import { mapResolvedHistoryAssetItems } from '@/platform/assets/adapters/outputAssetResolver'
+import type { OutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
+import { api } from '@/scripts/api'
+
+import cases from './auditBackendCases.json'
+import { createHistoryOutputRequests } from './historyOutputRequests'
+
+vi.mock(import('@/scripts/api'))
+vi.mock(import('@comfyorg/telemetry/reportError'))
+
+type Case = (typeof cases)[number]
+
+// Mirrors useJobOutputHistory.createHistoryEntry / createOutputSource on local.
+async function resolve(testCase: Case, payload: unknown) {
+  vi.mocked(reportError).mockClear()
+  const job = {
+    id: 'job',
+    status: 'completed',
+    create_time: 1700000000000,
+    priority: 0,
+    output_revision: 'rev',
+    ...testCase.row,
+  } as JobListItem
+  const response = async () => Response.json({...job,outputs:payload})
+  const parsed = payload === testCase.descriptors
+    ? await fetchJobOutputDescriptors(response,'job',undefined,'rev')
+    : (await fetchJobDetail(response,'job'))?.outputs
+  expect(parsed).toBeDefined()
+  const task = new TaskItemImpl(job)
+  if (!task.previewOutput) return { listed: false as const }
+  const preview = [...task.previewableOutputs]
+  const outputCount =
+    task.previewableOutputsCount ?? task.outputsCount ?? preview.length
+  const needsDetail =
+    outputCount > preview.length || job.preview_output?.truncated === true
+  const asset = mapTaskOutputToAssetItem(task, task.previewOutput)
+  const metadata: OutputAssetMetadata = {
+    ...asset.user_metadata,
+    outputCount,
+    allOutputs: preview,
+  } as OutputAssetMetadata
+  vi.mocked(api.getJobOutputDescriptors).mockResolvedValue(
+    parsed as TaskOutput,
+  )
+  const source = createHistoryOutputRequests()(
+    job.id,
+    preview,
+    true,
+    'rev',
+    job.previewable_outputs_count ?? undefined,
+  )
+  const outputs = await source.load()
+  return {
+    listed: true as const,
+    needsDetail,
+    accepted: outputs !== undefined,
+    errors: vi.mocked(reportError).mock.calls.length,
+    names: outputs
+      ? mapResolvedHistoryAssetItems(asset, metadata, outputs).map(
+          (item) => `${item.name}|${item.preview_url ?? ''}`,
+        )
+      : undefined,
+  }
+}
+
+describe('audit: descriptor and full-detail parity over real backend shapes', () => {
+  beforeEach(() => vi.clearAllMocks())
+  it.each(cases.map((testCase) => [testCase.name, testCase] as const))(
+    '%s',
+    async (_name, testCase) => {
+      if (testCase.name === 'audio format non-string') {
+        await expect(resolve(testCase, testCase.detail)).rejects.toThrow(
+          TypeError,
+        )
+        return
+      }
+      const viaDescriptors = await resolve(testCase, testCase.descriptors)
+      const viaDetail = await resolve(testCase, testCase.detail)
+      appendFileSync(
+        process.env.AUDIT_OUT ?? '/dev/null',
+        JSON.stringify({ name: testCase.name, viaDescriptors, viaDetail }) +
+          '\n',
+      )
+      expect(viaDescriptors).toEqual(viaDetail)
+      if (viaDescriptors.listed) expect(viaDescriptors.accepted).toBe(true)
+    },
+  )
+})
+
+it('rejects stale wire revision, wrong count and a different listed preview', async()=>{
+ const c=cases[0]
+ expect(await fetchJobOutputDescriptors(async()=>Response.json({id:'job',output_revision:'old',outputs:c.descriptors}),'job',undefined,'rev')).toBeUndefined()
+ for(const row of [{...c.row,previewable_outputs_count:3},{...c.row,preview_output:{...c.row.preview_output,filename:'missing.png'}}]){
+   expect(await resolve({...c,row},c.descriptors)).toMatchObject({listed:true,accepted:false,errors:1})
+ }
+})
+import { appendFileSync } from 'node:fs'
+
+import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
+import { expect, it, vi } from 'vitest'
+import { toValue } from 'vue'
+
+import { useAssetsStore } from '@/platform/assets/stores/assetsStore'
+import { api } from '@/scripts/api'
+
+vi.mock(import('@/scripts/api'))
+vi.mock(import('@/composables/useFeatureFlags'))
+
+function job(index: number): JobListItem {
+  return {
+    id: `job-${index}`,
+    status: 'completed',
+    create_time: 1_700_000_000_000 - index * 1000,
+    priority: 0,
+    outputs_count: 1,
+    previewable_outputs_count: 1,
+    preview_output: {
+      filename: `${index}.png`,
+      mediaType: 'images',
+      nodeId: '1',
+      subfolder: '',
+      type: 'output',
+    },
+  }
+}
+
+it('audit: request sizes for head refresh and consecutive loadMore', async () => {
+  vi.mocked(fetch).mockImplementation(async () => new Response('[]'))
+  let all = Array.from({ length: 3000 }, (_, index) => job(index + 1))
+  const calls: string[] = []
+  vi.mocked(api.getHistory).mockImplementation(async (limit, options) => {
+    const offset = options?.offset ?? 0
+    calls.push(`limit=${limit} offset=${offset}`)
+    return structuredClone(all.slice(offset, offset + (limit ?? 200)))
+  })
+  const store = useAssetsStore()
+  const list = store.outputAssets
+  await vi.waitFor(() => expect(toValue(list.items)).toHaveLength(200))
+  const step = async (name: string, action: () => Promise<unknown>) => {
+    calls.push(`-- ${name}`)
+    await action()
+  }
+  await step('loadMore 1', () => list.loadMore())
+  await step('loadMore 2', () => list.loadMore())
+  await step('loadMore 3', () => list.loadMore())
+  all = [job(0), ...all]
+  await step('head refresh (new job)', () => list.loadNew())
+  await step('loadMore 4', () => list.loadMore())
+  await step('loadMore 5', () => list.loadMore())
+  all = all.filter((item) => item.id !== 'job-300')
+  await step('head refresh (deleted row inside window)', () => list.loadNew())
+  await step('loadMore 6', () => list.loadMore())
+  appendFileSync(process.env.AUDIT_OUT ?? '/dev/null', calls.join('\n') + '\n')
+  const names = toValue(list.items).map((asset) => asset.name)
+  expect(new Set(names).size).toBe(names.length)
+  expect(names).toContain('300.png')
+  await list.invalidate()
+  expect(toValue(list.items).map((a)=>a.name)).not.toContain('300.png')
+  appendFileSync(process.env.AUDIT_OUT ?? '/dev/null', 'after invalidation '+calls.at(-1)+'\n')
+})
+
+ RUN  v5.0.5 /tmp/verify
+
+stderr | src/platform/assets/composables/wireParity.test.ts > audit: descriptor and full-detail parity over real backend shapes > non-string filename
+Failed to fetch job detail for job job: ZodError: [
+  {
+    "expected": "string",
+    "code": "invalid_type",
+    "path": [
+      "outputs",
+      "9",
+      "images",
+      1,
+      "filename"
+    ],
+    "message": "Invalid input: expected string, received number"
+  }
+]
+    at Module.fetchJobDetail (/tmp/verify/packages/api-client/src/jobs/fetchJobs.ts:272:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolve (/tmp/verify/src/platform/assets/composables/wireParity.test.ts:37:8)
+    at /tmp/verify/src/platform/assets/composables/wireParity.test.ts:88:25
+    at async file:///tmp/verify/node_modules/.pnpm/vitest@5.0.5_@types+node@26.6.6_@vitest+coverage-v8@5.0.5_@vitest+ui@5.0.5_happy-dom@21_f3b4cbaf64e122554e8a45c473359275/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:20
+
+stderr | src/platform/assets/composables/wireParity.test.ts > audit: descriptor and full-detail parity over real backend shapes > text content dict without filename
+Failed to fetch job detail for job job: ZodError: [
+  {
+    "code": "invalid_union",
+    "errors": [
+      [
+        {
+          "expected": "string",
+          "code": "invalid_type",
+          "path": [],
+          "message": "Invalid input: expected string, received array"
+        }
+      ],
+      [
+        {
+          "expected": "string",
+          "code": "invalid_type",
+          "path": [
+            0
+          ],
+          "message": "Invalid input: expected string, received object"
+        }
+      ]
+    ],
+    "path": [
+      "outputs",
+      "9",
+      "text"
+    ],
+    "message": "Invalid input"
+  }
+]
+    at Module.fetchJobDetail (/tmp/verify/packages/api-client/src/jobs/fetchJobs.ts:272:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at resolve (/tmp/verify/src/platform/assets/composables/wireParity.test.ts:37:8)
+    at /tmp/verify/src/platform/assets/composables/wireParity.test.ts:88:25
+    at async file:///tmp/verify/node_modules/.pnpm/vitest@5.0.5_@types+node@26.6.6_@vitest+coverage-v8@5.0.5_@vitest+ui@5.0.5_happy-dom@21_f3b4cbaf64e122554e8a45c473359275/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:2801:20
+
+ ❯ |frontend| src/platform/assets/composables/wireParity.test.ts (33 tests | 3 failed) 180ms
+   ❯ audit: descriptor and full-detail parity over real backend shapes (32)
+     × gif under gifs with image format 12ms
+     × non-string filename 9ms
+     × text content dict without filename 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/platform/assets/composables/wireParity.test.ts > audit: descriptor and full-detail parity over real backend shapes > gif under gifs with image format
+AssertionError: expected { listed: true, …(4) } to deeply equal { listed: true, …(4) }
+
+- Expected
++ Received
+
+  {
+    "accepted": true,
+    "errors": 0,
+    "listed": true,
+    "names": [
+-     "a.gif|/api/view?filename=a.gif&type=output&subfolder=&format=image%2Fgif",
+      "b.png|/api/view?filename=b.png&type=output&subfolder=",
++     "a.gif|/api/view?filename=a.gif&type=output&subfolder=&format=image%2Fgif",
+    ],
+    "needsDetail": false,
+  }
+
+ ❯ src/platform/assets/composables/wireParity.test.ts:94:30
+     92|           '\n',
+     93|       )
+     94|       expect(viaDescriptors).toEqual(viaDetail)
+       |                              ^
+     95|       if (viaDescriptors.listed) expect(viaDescriptors.accepted).toBe(…
+     96|     },
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |frontend| src/platform/assets/composables/wireParity.test.ts > audit: descriptor and full-detail parity over real backend shapes > non-string filename
+ FAIL  |frontend| src/platform/assets/composables/wireParity.test.ts > audit: descriptor and full-detail parity over real backend shapes > text content dict without filename
+AssertionError: expected undefined to be defined
+ ❯ resolve src/platform/assets/composables/wireParity.test.ts:38:18
+     36|     ? await fetchJobOutputDescriptors(response,'job',undefined,'rev')
+     37|     : (await fetchJobDetail(response,'job'))?.outputs
+     38|   expect(parsed).toBeDefined()
+       |                  ^
+     39|   const task = new TaskItemImpl(job)
+     40|   if (!task.previewOutput) return { listed: false as const }
+ ❯ src/platform/assets/composables/wireParity.test.ts:88:25
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 31 passed (34)
+   Start at  20:41:25
+   Duration  7.58s (import 34%, setup 24%, transform 20%, environment 16%, tests 5%)
+
+1
+{"name":"two saved images","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"temp images only","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=temp&subfolder=","a.png|/api/view?filename=a.png&type=temp&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=temp&subfolder=","a.png|/api/view?filename=a.png&type=temp&subfolder="]}}
+{"name":"image plus inline text list","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"image plus bare text string","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"text only short (PreviewAny tuple)","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]}}
+{"name":"text only long (truncated preview)","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":[]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":[]}}
+{"name":"long text plus image in other node","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"animated gif pair","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.gif|/api/view?filename=a.gif&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.gif|/api/view?filename=a.gif&type=output&subfolder="]}}
+{"name":"video under gifs with mp4 format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fh264-mp4&frame_rate=8"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fh264-mp4&frame_rate=8"]}}
+{"name":"gif under gifs with image format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.gif|/api/view?filename=a.gif&type=output&subfolder=&format=image%2Fgif"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.gif|/api/view?filename=a.gif&type=output&subfolder=&format=image%2Fgif","b.png|/api/view?filename=b.png&type=output&subfolder="]}}
+{"name":"audio","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.flac|/api/view?filename=a.flac&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.flac|/api/view?filename=a.flac&type=output&subfolder="]}}
+{"name":"custom key with video format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fmp4"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fmp4"]}}
+{"name":"custom key obj","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.obj|/api/view?filename=model.obj&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.obj|/api/view?filename=model.obj&type=output&subfolder="]}}
+{"name":"custom key md (saved text file)","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["notes.md|/api/view?filename=notes.md&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["notes.md|/api/view?filename=notes.md&type=output&subfolder="]}}
+{"name":"saved text file plus image","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","n.txt|/api/view?filename=n.txt&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","n.txt|/api/view?filename=n.txt&type=output&subfolder="]}}
+{"name":"latent file with no renderer plus image","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"bare 3d filename under 3d key","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.glb|/api/view?filename=model.glb&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.glb|/api/view?filename=model.glb&type=output&subfolder="]}}
+{"name":"bare 3d filename under custom key","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["shape.GLB|/api/view?filename=shape.GLB&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["shape.GLB|/api/view?filename=shape.GLB&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"3d suffix string under text","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"3d dict under 3d","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["m.glb|/api/view?filename=m.glb&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["m.glb|/api/view?filename=m.glb&type=output&subfolder="]}}
+{"name":"item without filename","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"duplicate file listed twice","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"same file from two nodes","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"temp preview before saved output","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","p.png|/api/view?filename=p.png&type=temp&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","p.png|/api/view?filename=p.png&type=temp&subfolder="]}}
+{"name":"subfolder file","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=x%2Fy"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=x%2Fy"]}}
+{"name":"tuple of image dicts","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"large non-text report key","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"animated only node plus images","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"non previewable payload only","viaDescriptors":{"listed":false},"viaDetail":{"listed":false}}
+limit=200 offset=0
+-- loadMore 1
+limit=200 offset=200
+-- loadMore 2
+limit=200 offset=400
+-- loadMore 3
+limit=200 offset=600
+-- head refresh (new job)
+limit=200 offset=0
+-- loadMore 4
+limit=800 offset=0
+limit=200 offset=800
+-- loadMore 5
+-- head refresh (deleted row inside window)
+limit=200 offset=0
+-- loadMore 6
+after invalidation limit=1000 offset=0
