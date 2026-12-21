@@ -1,0 +1,16 @@
+limit=200 offset=0
+-- loadMore 1
+limit=200 offset=200
+-- loadMore 2
+limit=200 offset=400
+-- loadMore 3
+limit=200 offset=600
+-- head refresh (new job)
+limit=200 offset=0
+-- loadMore 4
+limit=800 offset=0
+limit=200 offset=800
+-- loadMore 5
+-- head refresh (deleted row inside window)
+limit=200 offset=0
+-- loadMore 6

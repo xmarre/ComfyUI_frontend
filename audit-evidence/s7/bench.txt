@@ -1,0 +1,14 @@
+== be-base
+history=2000 limit=64 median_ms=17.13 body_bytes=21322
+history=2000 limit=200 median_ms=17.01 body_bytes=66610
+history=2000 limit=2000 median_ms=21.07 body_bytes=662680
+history=10000 limit=64 median_ms=91.68 body_bytes=21322
+history=10000 limit=200 median_ms=90.90 body_bytes=66610
+history=10000 limit=2000 median_ms=90.80 body_bytes=666010
+== be-18107
+history=2000 limit=64 median_ms=4.80 body_bytes=21322
+history=2000 limit=200 median_ms=4.24 body_bytes=66610
+history=2000 limit=2000 median_ms=17.18 body_bytes=662680
+history=10000 limit=64 median_ms=26.20 body_bytes=21322
+history=10000 limit=200 median_ms=27.30 body_bytes=66610
+history=10000 limit=2000 median_ms=39.94 body_bytes=666010
