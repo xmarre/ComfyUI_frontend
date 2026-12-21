@@ -1,0 +1,22 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`audit24637: local MCP detail retry across a real run lifecycle > QFN probe 2 rerun: per-job attempts behind the total of 3 1`] = `
+{
+  "job1": 2,
+  "job2": 1,
+  "total": 3,
+}
+`;
+
+exports[`audit24637: local MCP detail retry across a real run lifecycle > a later completed job re-triggers the starved retry (recovery path) 1`] = `
+{
+  "afterNextJob": 2,
+  "starved": 1,
+}
+`;
+
+exports[`audit24637: local MCP detail retry across a real run lifecycle > counts detail attempts for a job across running -> history -> two post-run refreshes 1`] = `
+{
+  "attempts": 1,
+}
+`;
