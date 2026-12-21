@@ -1,0 +1,78 @@
+p24636 head and parent
+6701bd9d8fc0f68233cbd71663c0b4549bf89a9f 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+23046217dbde75b3b563ed57e0d4780170ce5204
+p24637 head and parent
+6075711686ef4cb8619fce6a7c77c498048ad66b 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+8fc3223518a9f2ed8eba812389d4becf8ed81410
+p24731 head and parent
+9c9fb8650cb1b51f64fc437d967ba07356fdfb25 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+9b3f9ba82922abca99dfb46020c9f949eae6e859
+p24765 head and parent
+4869bc612d5b82500c2888e61fb29a45e0df269b 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+8228cdaa5388597da893f8efe6058a62226d42e4
+p24766 head and parent
+cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+f5eee66fef5fb7e127904ae97a72de6b2a765453
+p14897 head and parent
+1c1a3bf4c5289d7f1a7ee3841156cc454e6a21f6 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+4763315858a6a71b657188df4bda834a8b7584f0
+p10841 head and parent
+18f5160e3cb7e143f42f69016e8c035fc91e4ab3 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+2721480dd6f94c6b8150e4f09b426be9a825f0c5
+p25020 head and parent
+e6f813c9a777c1663780702bdd8adf307aa266e8 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab
+merge tree on 568d37eecca140c128333905a63d49d6b0860edc
+40b76e3bbc5582d02c65661f6c5e38026bad6743
+4065083d7d64352ecd4b7d2162e44c2393c01fab
+f657ee7f2513ae2721ff34550c6747dd46fb650d
+100644 blob b4dc98b989a7154001693745792be34f1a2b5edf	review-probes/reviewProbeDescriptorContract.test.ts
+100644 blob 2cf4557002e7e0f0de2ac099eb4e5bc41d5a983e	review-probes/reviewProbeThumbnailRetryBudget.test.ts
+      1 packages/api-client/src/ComfyApi.jobOutputs.test.ts
+      1 packages/api-client/src/ComfyApi.ts
+      1 packages/api-client/src/jobs/fetchJobs.ts
+      1 src/components/graph/GraphCanvas.vue
+      1 src/composables/node/useNodeImage.test.ts
+      1 src/composables/node/useNodeImage.ts
+      1 src/lib/litegraph/src/LGraphCanvas.startRendering.test.ts
+      1 src/lib/litegraph/src/LGraphCanvas.ts
+      1 src/platform/assets/adapters/outputAssetMappers.ts
+      1 src/platform/assets/adapters/outputAssetResolver.test.ts
+      1 src/platform/assets/adapters/outputAssetResolver.ts
+      1 src/platform/assets/components/AssetsListItem.vue
+      1 src/platform/assets/components/AssetsListItemPreview.test.ts
+      1 src/platform/assets/components/AssetsListItemPreview.vue
+      1 src/platform/assets/composables/historyOutputRequests.ts
+      1 src/platform/assets/composables/useCloudHistoryResolutions.test.ts
+      1 src/platform/assets/composables/useCloudHistoryResolutions.ts
+      1 src/platform/assets/composables/useJobOutputHistory.ts
+      1 src/platform/assets/composables/useMediaAssetActions.ts
+      1 src/platform/assets/composables/useOutputStacks.history.test.ts
+      1 src/platform/assets/composables/useOutputStacks.test.ts
+      1 src/platform/assets/composables/useOutputStacks.ts
+      1 src/platform/assets/stores/assetsStore.ts
+      1 src/platform/assets/utils/assetExportPlan.test.ts
+      1 src/platform/assets/utils/assetExportPlan.ts
+      1 src/platform/localMcp/useLocalMcpStore.test.ts
+      1 src/platform/localMcp/useLocalMcpStore.ts
+      1 src/platform/queue/components/job/JobAssetsList.vue
+      1 src/platform/queue/runtime/useReconnectQueueRefresh.test.ts
+      1 src/platform/queue/services/jobOutputCache.ts
+      1 src/platform/queue/stores/queueStore.test.ts
+      1 src/platform/queue/stores/queueStore.ts
+      1 src/renderer/extensions/linearMode/useOutputHistory.test.ts
+      1 src/renderer/extensions/linearMode/useOutputHistory.ts
+      1 src/scripts/__mocks__/api.ts
+      1 src/scripts/app.ts
+      1 src/scripts/appRegistry.ts
+      1 src/stores/assetsStore.history.test.ts
+      1 src/stores/jobPreviewStore.test.ts
+      1 src/stores/jobPreviewStore.ts
+      1 src/utils/resultItemUrl.test.ts
+      1 src/utils/resultItemUrl.ts
