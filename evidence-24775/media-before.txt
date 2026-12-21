@@ -1,0 +1,126 @@
+$ vitest run useNodeImage.test.ts
+
+ RUN  v5.0.5 /tmp/media
+
+ ❯ |frontend| src/composables/node/useNodeImage.test.ts (11 tests | 2 failed) 218ms
+   ❯ useNodeVideo (4)
+     × retires a managed video when an existing image loader publishes 66ms
+     × retires loaded and pending videos when a referenced file is deleted 27ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/composables/node/useNodeImage.test.ts > useNodeVideo > retires a managed video when an existing image loader publishes
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/composables/node/useNodeImage.test.ts:81:39
+     79|
+     80|     expect(node.imgs?.[0]).toBe(image)
+     81|     expect(video.hasAttribute('src')).toBe(false)
+       |                                       ^
+     82|     expect(node.videoContainer).toBeUndefined()
+     83|     expect(node.previewMediaType).toBe('image')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |frontend| src/composables/node/useNodeImage.test.ts > useNodeVideo > retires loaded and pending videos when a referenced file is deleted
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/composables/node/useNodeImage.test.ts:98:39
+     96|     await vi.advanceTimersByTimeAsync(1)
+     97|
+     98|     expect(video.hasAttribute('src')).toBe(false)
+       |                                       ^
+     99|     expect(pending.hasAttribute('src')).toBe(false)
+    100|     expect(node.videoContainer).toBeUndefined()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed (11)
+   Start at  20:37:59
+   Duration  10.55s (transform 63%, import 19%, setup 11%, environment 5%, tests 2%)
+
+[ELIFECYCLE] Command failed with exit code 1.
+diff --git a/src/composables/node/useNodeImage.test.ts b/src/composables/node/useNodeImage.test.ts
+index f065dbfb..d685c636 100644
+--- a/src/composables/node/useNodeImage.test.ts
++++ b/src/composables/node/useNodeImage.test.ts
+@@ -8,6 +8,7 @@ import {
+   videoFailureMessageKey,
+ } from '@/composables/node/useNodeImage'
+ import { LGraph } from '@/lib/litegraph/src/litegraph'
++import { clearNodePreviewCacheForValues } from '@/platform/assets/integration/clearNodePreviewCacheForValues'
+ import { useCanvasInteractions } from '@/renderer/core/canvas/useCanvasInteractions'
+ import { useDOMWidgetTestNodes } from '@/renderer/extensions/vueNodes/widgets/composables/domWidgetTestUtils'
+ import { useNodeOutputStore } from '@/stores/nodeOutputStore'
+@@ -50,6 +51,7 @@ describe('useNodeVideo', () => {
+       },
+     )
+ 
++    const imagePreview = useNodeImage(node)
+     const { showPreview } = useNodeVideo(node)
+     showPreview()
+ 
+@@ -57,9 +59,48 @@ describe('useNodeVideo', () => {
+     video.onloadeddata?.(new Event('loadeddata'))
+     await vi.runAllTimersAsync()
+ 
+-    return { node, video }
++    return { node, video, imagePreview, createdVideos }
+   }
+ 
++  it('retires a managed video when an existing image loader publishes', async () => {
++    const { node, video, imagePreview } = await setup()
++    const image = new Image()
++    vi.stubGlobal('Image', class extends Image {
++      constructor() {
++        super()
++        return image
++      }
++    })
++    vi.mocked(useNodeOutputStore().getNodeImageUrls).mockReturnValue(['one.png'])
++    imagePreview.showPreview()
++    expect(video.hasAttribute('src')).toBe(true)
++    image.dispatchEvent(new Event('load'))
++    await vi.advanceTimersByTimeAsync(1)
++
++    expect(node.imgs?.[0]).toBe(image)
++    expect(video.hasAttribute('src')).toBe(false)
++    expect(node.videoContainer).toBeUndefined()
++    expect(node.previewMediaType).toBe('image')
++    expect(node.widgets?.some((widget) => widget.name === 'video-preview')).toBe(false)
++  })
++
++  it('retires loaded and pending videos when a referenced file is deleted', async () => {
++    const { node, video, createdVideos } = await setup()
++    node.addWidget('text', 'file', 'clip.mp4', () => {})
++    const preview = useNodeVideo(node)
++    preview.showPreview()
++    const pending = createdVideos[1]
++    if (!node.graph) throw new Error('Missing graph')
++    clearNodePreviewCacheForValues(node.graph, new Set(['clip.mp4']), vi.fn())
++    pending.dispatchEvent(new Event('loadeddata'))
++    await vi.advanceTimersByTimeAsync(1)
++
++    expect(video.hasAttribute('src')).toBe(false)
++    expect(pending.hasAttribute('src')).toBe(false)
++    expect(node.videoContainer).toBeUndefined()
++    expect(node.widgets?.some((widget) => widget.name === 'video-preview')).toBe(false)
++  })
++
+   it('creates a video-preview widget and forwards canvas events while alive', async () => {
+     const { node, video } = await setup()
+ 
