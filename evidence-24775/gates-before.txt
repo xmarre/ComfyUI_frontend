@@ -1,0 +1,263 @@
+src/platform/assets/composables/useJobOutputHistory.ts:147 A server capability is combined with other state through `&&`. Only local UI state may narrow it, as in `canTopUp && !isLoading`. Render the server fact as received. If the UI needs a fact the API does not emit, open a backend ticket and wrap the interim expression in pendingServerFact('BE-xxxx', ...). See docs/adr/API-SERVER-FACTS-server-facts-are-rendered-not-derived.md
+1
+fallow: --diff-file precedes --changed-since for line-level filtering; --changed-since still scopes file discovery. Drop one of them to disable this combination.
+loaded config: /tmp/media/.fallowrc.jsonc
+   0.072737835s  WARN fallow: Glob 'apps/**' matched 20 directories with no package.json (e.g. apps/billing-web/e2e, apps/billing-web/e2e/fixtures, apps/billing-web/public, and 17 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.072754720s  WARN fallow: Glob 'packages/**' matched 143 directories with no package.json (e.g. packages/account-core/docs, packages/account-core/scripts, packages/account-core/src, and 140 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.072757054s  WARN fallow: Glob 'tools/**' matched 25 directories with no package.json (e.g. tools/architecture/src, tools/ci-container, tools/ci/src, and 22 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+   6.430114307s  WARN Graph cache decoded but not reused: resolver, entry points, or plugins changed
+Comparing against baseline: /tmp/media/.fallow-baselines/dead-code.json
+Note: /tmp/media/.fallow-baselines/dead-code.json uses the old baseline key format. Run --save-baseline to rewrite it without line numbers.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against duplication baseline: /tmp/media/.fallow-baselines/dupes.json
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against health baseline: /tmp/media/.fallow-baselines/health.json
+  18.674056531s  WARN fallow: Glob 'apps/**' matched 20 directories with no package.json (e.g. apps/billing-web/e2e, apps/billing-web/e2e/fixtures, apps/billing-web/public, and 17 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  18.674085755s  WARN fallow: Glob 'packages/**' matched 143 directories with no package.json (e.g. packages/account-core/docs, packages/account-core/scripts, packages/account-core/src, and 140 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  18.674088158s  WARN fallow: Glob 'tools/**' matched 25 directories with no package.json (e.g. tools/architecture/src, tools/ci-container, tools/ci/src, and 22 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  22.075069095s  WARN Skipped 1 package.json entry point outside project root or containing parent directory traversal: node_modules/vue-tsc/bin/vue-tsc.js
+
+Audit scope: 22 changed files vs HEAD^ (03a5c99b..HEAD)
+
+── Complexity ─────────────────────────────────────
+
+■ Metrics: 9,885 LOC · dead files 0.0% · dead exports 0.0% · avg cyclomatic 2.2 · p90 cyclomatic 5 · maintainability 84.8 (moderate)
+  Cyclomatic units: functions 862, module scopes 0, templates 0
+
+  Function size: 75% low · 15% medium · 7% high · 3% very high  (1-15 / 16-30 / 31-60 / >60 LOC)
+
+● Large functions (10 shown, 18 total)
+  src/stores/assetsStore.history.test.ts
+    :42 describe("assetsStore - resolved history outputs")  971 lines
+  src/platform/assets/stores/assetsStore.ts
+    :97 useAssetsStore  938 lines
+  src/platform/assets/adapters/outputAssetResolver.test.ts
+    :173 describe("resolveOutputAssetItems")  696 lines
+  src/platform/assets/composables/useMediaAssetActions.ts
+    :65 useMediaAssetActions  477 lines
+  src/renderer/extensions/linearMode/useOutputHistory.test.ts
+    :97 <arrow>  415 lines
+  src/platform/assets/composables/useJobOutputHistory.ts
+    :75 useJobOutputHistory  368 lines
+  src/platform/assets/adapters/outputAssetResolver.test.ts
+    :508 describe("job asset enrichment (cloud)")  360 lines
+  src/platform/assets/composables/useOutputStacks.test.ts
+    :50 describe("useOutputStacks")  275 lines
+  src/renderer/extensions/linearMode/useOutputHistory.ts
+    :22 useOutputHistory  195 lines
+  src/platform/assets/composables/useOutputStacks.ts
+    :30 useOutputStacks  182 lines
+  Functions exceeding 60 lines of code (very high risk)
+  https://fallow.tools/docs/explanations/health/#unit-size
+  use --top 18 to see all
+
+● High complexity functions (8 shown, 10 total)
+  No coverage file found, so CRAP scores are a static estimate. Pass `--coverage <coverage-final.json>` for measured scores, or raise `health.maxCrap`.
+  src/platform/assets/composables/useJobOutputHistory.ts
+    :211 fetchHistoryAssets HIGH
+          16   cyclomatic   11   cognitive   36 lines
+          71.3 ! CRAP
+  src/platform/assets/composables/historyOutputRequests.ts
+    :40 countPreviewableDescriptors
+          13   cyclomatic   23 ! cognitive   22 lines
+          49.5 ! CRAP
+    :143 <arrow>
+          12   cyclomatic   12   cognitive   51 lines
+          43.1 ! CRAP
+  src/platform/assets/composables/useJobOutputHistory.ts
+    :340 doLoadMoreHistory
+          11   cyclomatic   14   cognitive   26 lines
+          37.1 ! CRAP
+  src/platform/assets/composables/useOutputStacks.ts
+    :130 toggleStack
+          11   cyclomatic    8   cognitive   25 lines
+          37.1 ! CRAP
+  packages/api-client/src/jobs/fetchJobs.ts
+    :291 parseOutputDescriptor
+          10   cyclomatic    8   cognitive   20 lines
+          31.6 ! CRAP
+    :312 parseNodeOutputDescriptors
+          10   cyclomatic   17 ! cognitive   26 lines
+          31.6 ! CRAP
+  src/platform/assets/composables/useJobOutputHistory.ts
+    :294 doUpdateHistory
+          10   cyclomatic   15   cognitive   28 lines
+          31.6 ! CRAP
+  Functions exceeding cyclomatic, cognitive, or CRAP thresholds; ! marks the
+  dimension that breached
+  https://fallow.tools/docs/explanations/health/#complexity-metrics
+  To suppress: // fallow-ignore-next-line complexity
+  use --top 10 to see all
+
+
+CSS health
+  Styling health: 72 B (CSS quality, scored separately from the code health score)
+  Deductions: broken refs -15.0 · token erosion -10.0 · dead surface -2.8
+  45 stylesheets · 450 rules · 0.3% !important · 3 empty · max nesting 2
+  value sprawl: 140 distinct colors · 20 font sizes · 8 z-index values
+  value sprawl (cont.): 5 shadows · 18 radius values · 12 line-heights (candidates; tokenize repeated values via custom properties)
+  custom properties: 96 defined, 48 unreferenced in CSS, 42 undefined (candidates; may be set from JS)
+  @keyframes: 15 defined, 0 unreferenced
+  font sizes mix 3 units (9 px, 7 em, 3 rem; candidate, standardize unless intentional)
+✗ 10 above threshold · 862 analyzed (0.27s)
+
+── Styling ────────────────────────────────────────
+  310 styling candidates (run `fallow health --css` for detail)
+note: skipped 4094 files matching default duplicates ignores
+  (--explain-skipped for the list)
+note: hid 1 clone group below minOccurrences
+  (lower duplicates.minOccurrences from 3 to see them)
+✗ complexity: 8 findings · 22 changed files (31.05s)
+1
+fallow: --diff-file precedes --changed-since for line-level filtering; --changed-since still scopes file discovery. Drop one of them to disable this combination.
+loaded config: /tmp/media/.fallowrc.jsonc
+   0.059154125s  WARN fallow: Glob 'apps/**' matched 20 directories with no package.json (e.g. apps/billing-web/e2e, apps/billing-web/e2e/fixtures, apps/billing-web/public, and 17 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.059169858s  WARN fallow: Glob 'packages/**' matched 143 directories with no package.json (e.g. packages/account-core/docs, packages/account-core/scripts, packages/account-core/src, and 140 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+   0.059172131s  WARN fallow: Glob 'tools/**' matched 25 directories with no package.json (e.g. tools/architecture/src, tools/ci-container, tools/ci/src, and 22 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against baseline: /tmp/media/.fallow-baselines/dead-code.json
+Note: /tmp/media/.fallow-baselines/dead-code.json uses the old baseline key format. Run --save-baseline to rewrite it without line numbers.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against duplication baseline: /tmp/media/.fallow-baselines/dupes.json
+fallow: 188 workspace discovery diagnostics. Run `fallow workspaces`.
+Comparing against health baseline: /tmp/media/.fallow-baselines/health.json
+  36.486518295s  WARN fallow: Glob 'apps/**' matched 20 directories with no package.json (e.g. apps/billing-web/e2e, apps/billing-web/e2e/fixtures, apps/billing-web/public, and 17 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  36.486535821s  WARN fallow: Glob 'packages/**' matched 143 directories with no package.json (e.g. packages/account-core/docs, packages/account-core/scripts, packages/account-core/src, and 140 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  36.486538024s  WARN fallow: Glob 'tools/**' matched 25 directories with no package.json (e.g. tools/architecture/src, tools/ci-container, tools/ci/src, and 22 more). Add a package.json, narrow the pattern, or add them to ignorePatterns.
+  54.855964587s  WARN Skipped 1 package.json entry point outside project root or containing parent directory traversal: node_modules/vue-tsc/bin/vue-tsc.js
+
+Audit scope: 4 changed files vs HEAD^ (2139a2de..HEAD)
+■ Metrics: dead code 1 · complexity 0 · duplication 0
+
+── Dead Code ──────────────────────────────────────
+
+── Structure ─────────────────────────────────────
+
+● Boundary violations (1)
+  src/composables/node/useNodeImage.test.ts:11 → src/platform/assets/integration/clearNodePreviewCacheForValues.ts (_inventory/outer-1 → assets)
+  Imports that cross defined architecture zone boundaries
+  https://fallow.tools/docs/explanations/dead-code/#boundary-violations
+
+⚠ 1 boundary violation (27.84s)
+  1 issue · 8 suppressed
+Note: entry patterns matched only files that are entry points anyway: index.html, src/main.ts (remove from the config).
+Note: ignoreDependencies entries hid no dependency finding this run: eslint-plugin-playwright, eslint-plugin-storybook, eslint-plugin-testing-library, postcss-html (remove from the config).
+
+── Styling ────────────────────────────────────────
+  310 styling candidates (run `fallow health --css` for detail)
+note: skipped 4090 files matching default duplicates ignores
+  (--explain-skipped for the list)
+⚠ dead code: 1 issue (warn) · 4 changed files (68.60s)
+0
+diff --git a/src/composables/node/nodePreviewLifetime.ts b/src/composables/node/nodePreviewLifetime.ts
+index bf394773..29479219 100644
+--- a/src/composables/node/nodePreviewLifetime.ts
++++ b/src/composables/node/nodePreviewLifetime.ts
+@@ -12,3 +12,10 @@ export function removeManagedVideoWidget(node: LGraphNode) {
+   node.videoContainer = undefined
+   if (node.widgets?.includes(widget)) node.removeWidget(widget)
+ }
++
++export function clearNodeMediaPreview(node: LGraphNode) {
++  activePreviewLoads.get(node)?.abort()
++  removeManagedVideoWidget(node)
++  node.imgs = undefined
++  node.videoContainer = undefined
++}
+diff --git a/src/composables/node/useNodeImage.test.ts b/src/composables/node/useNodeImage.test.ts
+index 60dc758c..c35eca68 100644
+--- a/src/composables/node/useNodeImage.test.ts
++++ b/src/composables/node/useNodeImage.test.ts
+@@ -1,6 +1,7 @@
+ import { useTelemetry } from '@comfyorg/telemetry'
+-import { assert, describe, expect, it, vi } from 'vitest'
++import { describe, expect, it, vi } from 'vitest'
+ 
++import { clearNodeMediaPreview } from '@/composables/node/nodePreviewLifetime'
+ import {
+   MEDIA_LOAD_TIMEOUT,
+   useNodeImage,
+@@ -8,7 +9,6 @@ import {
+   videoFailureMessageKey,
+ } from '@/composables/node/useNodeImage'
+ import { LGraph } from '@/lib/litegraph/src/litegraph'
+-import { clearNodePreviewCacheForValues } from '@/platform/assets/integration/clearNodePreviewCacheForValues'
+ import { useCanvasInteractions } from '@/renderer/core/canvas/useCanvasInteractions'
+ import { useDOMWidgetTestNodes } from '@/renderer/extensions/vueNodes/widgets/composables/domWidgetTestUtils'
+ import { useNodeOutputStore } from '@/stores/nodeOutputStore'
+@@ -96,14 +96,12 @@ describe('useNodeVideo', () => {
+     ).toBe(false)
+   })
+ 
+-  it('retires loaded and pending videos when a referenced file is deleted', async () => {
++  it('retires loaded and pending videos when the preview is cleared', async () => {
+     const { node, video, createdVideos } = await setup()
+-    node.addWidget('text', 'file', 'clip.mp4', () => {})
+     const preview = useNodeVideo(node)
+     preview.showPreview()
+     const pending = createdVideos[1]
+-    assert.exists(node.graph)
+-    clearNodePreviewCacheForValues(node.graph, new Set(['clip.mp4']), vi.fn())
++    clearNodeMediaPreview(node)
+     pending.dispatchEvent(new Event('loadeddata'))
+     await vi.advanceTimersByTimeAsync(1)
+ 
+diff --git a/src/platform/assets/composables/useJobOutputHistory.ts b/src/platform/assets/composables/useJobOutputHistory.ts
+index ef0b744c..4e4d686f 100644
+--- a/src/platform/assets/composables/useJobOutputHistory.ts
++++ b/src/platform/assets/composables/useJobOutputHistory.ts
+@@ -28,6 +28,12 @@ type HistoryEntry = {
+   outputs: HistoryOutputSource
+ }
+ 
++const historyMetadataFields = [
++  'execution_start_time',
++  'execution_end_time',
++  'can_delete',
++] as const
++
+ const previewFields = [
+   'nodeId',
+   'filename',
+@@ -144,9 +150,7 @@ export const useJobOutputHistory = createSharedComposable(
+         return createHistoryEntry(job, previous, undefined)
+       }
+       if (
+-        previous.job.execution_start_time === job.execution_start_time &&
+-        previous.job.execution_end_time === job.execution_end_time &&
+-        previous.job.can_delete === job.can_delete
++        historyMetadataFields.every((key) => previous.job[key] === job[key])
+       ) {
+         return previous
+       }
+diff --git a/src/platform/assets/integration/clearNodePreviewCacheForValues.ts b/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+index 2e5da13b..6a325b18 100644
+--- a/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
++++ b/src/platform/assets/integration/clearNodePreviewCacheForValues.ts
+@@ -1,7 +1,4 @@
+-import {
+-  activePreviewLoads,
+-  removeManagedVideoWidget,
+-} from '@/composables/node/nodePreviewLifetime'
++import { clearNodeMediaPreview } from '@/composables/node/nodePreviewLifetime'
+ import type {
+   LGraph,
+   LGraphNode,
+@@ -59,11 +56,8 @@ export function clearNodePreviewCacheForValues(
+ ): void {
+   if (deletedValues.size === 0) return
+   for (const node of findNodesReferencingValues(rootGraph, deletedValues)) {
+-    activePreviewLoads.get(node)?.abort()
+-    removeManagedVideoWidget(node)
+     removeOutputsForNode(node)
+-    node.imgs = undefined
+-    node.videoContainer = undefined
++    clearNodeMediaPreview(node)
+     node.graph?.setDirtyCanvas(true)
+   }
+ }
