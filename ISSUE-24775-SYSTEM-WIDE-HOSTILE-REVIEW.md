@@ -299,6 +299,21 @@ production the root Pinia scope lives for the page, so the reachable paths are
 HMR and test teardown. Confirmation needs a production path that disposes the
 store; none was found.
 
+**S7 — #24731 × ComfyUI#18107: deep pagination re-reads the whole retained
+window.** After any head refresh that keeps older rows, `windowNeedsValidation`
+is true, so the next `loadMoreHistory` first calls
+`fetchHistoryAssets(false, true)` → `readHistoryWindow(limit)` with `limit` up to
+`MAX_LOADED_JOBS = 2000`, and on local that is a single `/jobs?limit=2000`
+request because the server honours `limit` without clamping
+(`comfy_execution/jobs.py:554`, `jobs = jobs[:limit]`). Each page click therefore
+re-summarises up to 2 000 jobs, which is exactly the per-page cost
+ComfyUI#18107 reduces. So "the backend changes can land independently" holds for
+correctness and not for cost, and the PR description does not record it.
+Confirmation needs `GET /jobs?limit=2000` timing on a 2 000-job local database
+with and without #18107; no backend was available here. Mitigating fact: the
+re-read is what keeps a server-deleted row from skewing `historyOffset`, the
+concern raised on `useJobOutputHistory.ts:192`, so any fix must preserve that.
+
 ## 6. Rejected hypotheses and why
 
 Rejection here means the mechanism was traced to a concrete reason it cannot
@@ -322,3 +337,225 @@ occur, not that a test happened to pass.
 | #24766's aborted startup leaves `comfyApp.canvas` unusable | the next mount's `setup` assigns a fresh canvas; the abandoned one is stopped through the abort listener and dropped |
 | `--disable-assets` proves a backend asset-DB root cause | the flag also publishes `"assets": not args.disable_assets` as a server feature flag that the frontend reads as `assetsEnabled`, so the same flag disables the frontend asset path. It cannot separate frontend request amplification from backend asset work without request counts |
 | The previously reported Local MCP retry regression still exists | the current head adds `successfulQueueRefreshes` to the watcher source; the suite covers retry, overlap, cancellation and watcher restart, and passes at the head (159 tests) |
+
+## 7. Differential tests and exact results
+
+All runs in `D:/temp/review-24775-int`, `pnpm test:unit <paths>` (Vitest 5.0.5),
+Windows, one dependency graph (`pnpm-lock.yaml` blob `9dc6bb4a…` everywhere).
+Command output is reproduced in `matrix.log` and the probe files on this branch.
+
+### 7.1 Review probes, written outside the PRs' own suites
+
+**Probe 1 — descriptor publication contract**
+`src/platform/assets/composables/reviewProbeDescriptorContract.test.ts`, at
+`gh/24731`: **14 passed**.
+
+Twelve output shapes were fed to `createHistoryOutputRequests()` as the payload
+ComfyUI#18136's `project_job_outputs` would send, with
+`expectedPreviewableCount` taken from a transcription of the backend's
+`count_previewable_outputs` at `4fe1df9c`. Shapes: two saved images; image plus
+inline text list; image plus bare `text` string; animated gif pair; custom media
+typed by `format: video/mp4`; by `.obj`; by `.md`; a saved file with no renderer
+alongside an image; a bare 3D filename item; an item without a filename; text
+content without a filename; a non-previewable payload only. All twelve publish.
+Two controls prove the probe can fail: expecting one more previewable descriptor
+than the projection contains yields `undefined` plus exactly one
+`failure_loading_job_history` report, and a payload that omits the listed preview
+yields `undefined`.
+
+What this establishes: at these two heads, the client's validation cannot reject
+a payload the server can send for these shapes, so the descriptor path does not
+silently fall back. What it does not establish: any other shape, or the future of
+either rule.
+
+**Probe 2 — thumbnail degradation budget**
+`src/platform/assets/components/reviewProbeThumbnailRetryBudget.test.ts`.
+
+| Revision | Row with `res=128`, image never loads | Row without `res`, image never loads |
+| --- | --- | --- |
+| `gh/24636` (`6701bd9d`) | 6 requests, all carrying `res=128`, none without it; 6 more after remount | 1 request |
+| base `39dabadfd7` | **fails: 1 request** (`expected [ Array(1) ] to have a length of 6 but got 1`) | 1 request |
+
+The failure at base is the differential: the six-request budget and the missing
+fallback belong to #24636, not to the component's prior behaviour, and the
+identical second case at both revisions rules out a harness or environment
+cause. Reproduce with
+`pnpm test:unit src/platform/assets/components/reviewProbeThumbnailRetryBudget.test.ts`
+after copying the file from this branch into a worktree at the stated revision.
+
+### 7.2 Per-PR and combination runs
+
+| Scenario | Tree | Files | Result |
+| --- | --- | ---: | --- |
+| #24637 alone | `gh/24637` | 4 | 159 passed |
+| #24731 alone | `gh/24731` | 8 | 113 passed |
+| #24636 alone, probes included | `gh/24636` | 3 | 18 passed |
+| #24765 alone | `6ebb5ffd96925ec863ac39b050d4b36bf1fe2ec9` | 1 | 9 passed |
+| #24766 alone | `5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174` | 2 | 127 passed |
+| #24765 + #24766 | `e93dd00ef42caadc514ca0b68bd78fe0479d89df` | 3 | 136 passed |
+| #24637 + #24731 | `27c5bd2edf097eabf8e0e817b131810b3842f444` | 12 | 272 passed |
+| #24731 + #24636 | pending | 10 | pending |
+| #24637 + #24636 | pending | 6 | pending |
+| All five on `39dabadf` | `a5d0f5f29eed03f57924ead37da8ed53b9164ace` | 16 | 315 passed |
+| All five on `upstream/main` | pending | 16 | pending |
+| `upstream/main` control | pending | 16 | pending |
+| Full unit suite, all five on `39dabadf` | `a5d0f5f29e…` | whole repo | pending |
+
+`pending` rows were still running when this section was written; the completed
+values are appended in a later commit on this branch. Two of the four PRs' own
+suite counts include the review probes where the probe targets that PR.
+
+A passing combination row means the two PRs' assertions coexist in one tree. It
+does not test a behaviour neither PR asserts, which is why 7.1 exists.
+
+### 7.3 Things that were *not* run
+
+No Playwright E2E (section 13 gives the readiness output), no Storybook, no
+ComfyUI-side pytest, no browser profile or heap measurement, no run of the
+`pnpm comfy-test plan` recorder flow, and no `pnpm build` on the combined tree —
+the last because the type-check and lint gates are what CI would add, and CI is
+blocked on approval rather than on this review.
+
+## 8. Performance claims: independently supported or not established
+
+| Claim | Status | Reasoning and discriminating evidence |
+| --- | --- | --- |
+| Full job-detail requests 4 744 → 0, HAR body 25.39 GB → 0 | **Mechanism supported, magnitude not established** | The base amplification is visible in code: one full-detail request per newly listed multi-output history row, unbounded by a cache-keyed revision. HAR body sizes are decoded transfer accounting, not wire bytes, and the two captures differ in length and workload, as the issue states. A single session measured before and after, same workflow and browser, would settle it |
+| Prompt submission 5.21 s → median 44.1 ms | **Not established** | 5.05 s of the 5.21 s was time to first byte, i.e. server-side, so it cannot be attributed to a frontend patch. Browser (Electron → Chrome) and sampler also changed |
+| Twelve equivalent refreshes send zero additional requests; one new job sends one | **Supported for the resolution path** | Source-supported: entry reuse on `sameOutputs`, source reuse, and `load(true)` returning early when `outputs.value` is set. Scope caveat: `queueStore` still issues `getHistory(64)` per poll and `useJobOutputHistory` issues its own history reads, so "zero requests" means zero *output resolution* requests, not zero traffic |
+| 200 jobs × 5 MB non-media report: 1.055 GB → 55 070 B | **Shape-dependent; not established for `text` payloads** | #18136's projection drops payloads without a filename and non-`text` strings, but forwards `text` verbatim (S1). 55 070 B / 200 jobs ≈ 275 B per job, so the fixture's payload was one the projection drops |
+| 111.65 MB of previews vs 164 KB of thumbnails; ≈1.07 GiB RGBA8-equivalent | **Not established as a general effect** | #24636 changes only `JobAssetsList` rows: `JOB_THUMBNAIL_SIZE = 128`, gated on `view_image_resize` and on a `.jpg`/`.png` filename. The assets sidebar, the viewer and canvas node previews still request originals, and the issue itself records that decoded retention was never measured |
+| Chromium fixture: outstanding image requests 6 → 2, 50 superseded requests canceled | **Claim; consistent with source; not reproduced** | Per-attempt `AbortController` plus `removeAttribute('src')` and `video.load()` is the mechanism. No browser session was available in this review |
+| Long sessions stay responsive after the combined stack plus the move to Chrome | **Confounded** | Browser, sampler, extensions and server state all changed together. Not attributable to any one PR |
+| `--disable-assets` restores 10-20× faster queuing | **Cannot be attributed** | The flag also publishes `"assets": not args.disable_assets` as a server feature flag the frontend reads as `assetsEnabled`, so it disables the frontend asset path and the backend asset manager at once. Request counts with and without the flag in one session would separate them |
+| Model residency (#18084, #18143) and the three extension fixes | **Out of scope here; neither supported nor refuted** | Independent code paths; the issue labels them as separate workstreams |
+
+Two measurement limits of this review, stated plainly: no ComfyUI backend or
+browser session was available, so no request count, response body, event-loop
+or frame-time number in this document was produced by this review. Everything
+above is either code reading or a restatement of the issue's own numbers.
+
+## 9. Proposed minimal remediations and regression risk
+
+1. **D1 — fall back to the original representation.** In
+   `AssetsListItemPreview.onImageError`, when the thumbnail budget is exhausted,
+   retry once with the `res` parameter stripped. Regression risk: one
+   original-size request per permanently failing row, which equals base
+   behaviour; the fallback must not fire while a thumbnail is still loading, and
+   must not itself be retried six times.
+2. **S2 — pin the descriptor contract with a shared fixture.** One JSON fixture
+   consumed by a Vitest case here and by a pytest case in ComfyUI would turn
+   today's silent rejection into a failed build. The probe added in this branch
+   (`reviewProbeDescriptorContract.test.ts`, 14 cases including two controls) is
+   a starting point; the backend rule is transcribed there, so drift in either
+   language shows up as a mismatch.
+3. **S3 — do not wait for feature flags when the fallback is free.** Issue the
+   full-detail request immediately when no revision is present and switch to
+   descriptors from the next resolution once flags settle. Regression risk: one
+   extra full-detail request for a server that does support descriptors but has
+   not yet published a revision.
+4. **S1 — cap or defer large `text` payloads.** Either truncate in the server
+   projection, or skip prefetch and resolve on expansion for text-heavy jobs.
+   Regression risk: inline text rows appear only after expansion.
+5. **S7 — bound the window re-read.** `windowNeedsValidation` makes every deep
+   `loadMore` first re-read the whole retained window, up to 2 000 rows in one
+   request on local. Revalidate only the boundary row instead. Regression risk:
+   a deleted row inside the retained window can survive one extra refresh —
+   the case CodeRabbit raised on `useJobOutputHistory.ts:192`, which the
+   validation path already covers, so any narrower fix must keep that property.
+6. **Process — run upstream CI.** All five heads need a maintainer to approve
+   the fork workflow runs. No claim in this document substitutes for that,
+   and none of the E2E, Storybook, billing or binary-size gates has ever run on
+   these commits.
+
+## 10. Merge conflicts, review blockers and CI limitations
+
+- No merge conflicts: each head merges cleanly onto `upstream/main` `00cdc30e99`
+  (Measured with `git merge-tree`), and every tested application order yields
+  one identical tree (Measured).
+- Review blockers, from `reviewThreads` (Measured): #24637 8 threads with 1
+  unresolved — `dante01yoon`'s non-blocking `question:` that `.passthrough()`
+  schemas make `isEqual(task.job, job)` compare any extra server field, so a
+  future per-request field would silently end reuse. Correct, and already
+  acknowledged in the PR description. #24731 24 threads with 3 unresolved, two
+  of them CodeRabbit "Major" findings: retained-suffix pagination after a server
+  deletion (`useJobOutputHistory.ts:192`) and stack child loading
+  (`useOutputStacks.ts:172`). #24765 3 threads with 2 unresolved: a video element
+  kept alive when a node switches from video to image
+  (`useNodeImage.ts:174`), which matches a real gap in the PR's release paths and
+  deserves an answer either way; and one further item at `useNodeImage.ts:238`.
+  #24636 1 thread, resolved. #24766 has no review threads.
+- Per team policy, resolving is the reviewer's prerogative on PRs authored here;
+  the counts above are the state to clear or answer, not a claim that each one is
+  a defect.
+- CI limitation, applies to all five: 19 to 22 `pull_request` workflow runs per
+  head sit in `completed/action_required`, so unit, lint, typecheck, E2E,
+  Storybook, billing and dist gates have never executed on these commits
+  (Measured). Only `cla-assistant`, Socket Security and CodeRabbit ran. Local
+  hooks and the suites in section 7 are the only executed evidence.
+- `pnpm comfy-test check` output is recorded in section 13 for the E2E
+  availability question.
+
+## 11. Recommended merge and dependency order
+
+No PR depends on another for correctness; every capability is negotiated or
+falls back. The order below minimises review load, rollback cost and the time a
+behaviour change is reachable without its companion:
+
+1. **#24637** — smallest production delta (72 non-test lines, 231 test lines),
+   already approved, fixes a real stale-preview bug, no backend dependency.
+2. **#24766** — 78 non-test lines, no capability negotiation, and it retires
+   loops that can double-run. Highest regression surface per line in the set, so
+   it benefits most from an E2E pass before merge.
+3. **#24765** — 189 non-test lines, independent of #24766 although they pair
+   naturally.
+4. **#24731** — 1 363 non-test and 1 160 test lines, the largest review load.
+   Mergeable without any backend change because it keeps the full-detail
+   fallback; the descriptor path activates when #18136 lands. Its cost profile on
+   deep pagination improves with #18107 (S7), which is an argument for pairing
+   the two in release notes, not for ordering them.
+5. **#24636** — merge last, or land it behind its backend companion #18108, so
+   the thumbnail retry behaviour meets a server that implements the documented
+   "omit `res`" recovery while D1 is open.
+
+## 12. Independent merge readiness
+
+| PR | Verdict | Basis |
+| --- | --- | --- |
+| #24637 | Ready on code; blocked on CI execution only | Approved at head, 159 targeted tests pass locally, clean merge on main tip, no dependency. One answered-but-unresolved reviewer question |
+| #24766 | Ready on code; recommend one browser pass | 127 targeted tests pass locally including the loop-retirement regressions; clean merge with upstream's concurrent `LGraphCanvas.ts` edits. Touches the core render loop |
+| #24765 | Ready after answering two review threads | 9 targeted tests pass locally; the video-to-image release gap is a legitimate open question, not a demonstrated regression |
+| #24731 | Not ready as-is | Needs a human review, three open threads to answer, and the cost disclosure in S7 recorded in the PR description. 113 targeted tests pass locally; the descriptor contract probe passes on 12 shapes |
+| #24636 | Not ready as-is | D1 should be fixed or explicitly accepted; the PR description currently presents "no fallback to full resolution" as a design choice without the deleted-file and 503 consequences measured here |
+
+## 13. Operational disclosures and unverified assumptions
+
+- Review branch: `xmarre/ComfyUI_frontend` →
+  `mirror/issue-24775-system-review-20261221`. This file and the review probes
+  live there; the final checkpoint commit is recorded at the bottom.
+- Worktrees used, all under `D:/temp`: `review-24775-system` (this branch),
+  `review-24775-int` (scenario runs), `review-24775-full` (full suite on the
+  five-PR tree), `review-24775-base` (base reading), `review-24775-order`
+  (merge-order trees). No existing worktree, PR branch, mirror branch, tag or
+  the WSL checkout was written to; the local PR refs
+  `refs/heads/gh/24637…gh/24766` were fetched read-only from upstream.
+- Review probes are scratch evidence, not proposed changes: they are formatted
+  for readability, not to the repository's formatter, and they were run in
+  detached scratch trees only.
+- Environment: Windows, Node/pnpm from the repository store, no ComfyUI backend
+  checkout, no ComfyUI server, no browser session. E2E status:
+  E2E_AVAILABILITY_PLACEHOLDER
+- Unverified assumptions, each of which would change a conclusion if false:
+  that the reported workload runs the backend heads reviewed here; that the
+  issue's captures came from the setup it describes; that CodeRabbit threads not
+  quoted in section 10 contain no additional defect (review *bodies* were read in
+  full, inline threads were sampled by resolution state, not read exhaustively);
+  that the Patcher overlay applies whole-PR diffs rather than hand-edited
+  variants, since the order-invariance result in section 3 only holds for whole
+  diffs.
+- Deliberate non-actions: no PR was rebased, no comment was resolved, no CI run
+  was requested, no upstream collaborator was contacted.
+
+---
+
+Final checkpoint: FINAL_COMMIT_PLACEHOLDER
