@@ -1,0 +1,264 @@
+136ec9295038f3684153872d821ddc503619198a	refs/heads/main
+ea3c6be24c67fd5acb10e0a7fab309542ffd13a1	refs/pull/24636/head
+6075711686ef4cb8619fce6a7c77c498048ad66b	refs/pull/24637/head
+1292a9722049c98120655342f9ec8e1787b1be6e	refs/pull/24731/head
+8d9cecab1522b0d8f7deb114d4a06f73f380e919	refs/pull/24765/head
+cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e	refs/pull/24766/head
+8d9cecab1522b0d8f7deb114d4a06f73f380e919	refs/heads/fix/cancel-obsolete-node-previews
+6075711686ef4cb8619fce6a7c77c498048ad66b	refs/heads/fix/queue-snapshot-ownership
+1292a9722049c98120655342f9ec8e1787b1be6e	refs/heads/fix/retain-resolved-asset-history
+cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e	refs/heads/fix/retire-obsolete-render-loops
+fe9f50817a1ddf2106635066b20023680c69c3eb	refs/heads/mirror/issue-24775-final-20261221
+ea3c6be24c67fd5acb10e0a7fab309542ffd13a1	refs/heads/mirror/issue-24775-final-20261221-24636
+03a5c99b0614c90f4ed09721fad99b32b00d55e6	refs/heads/mirror/issue-24775-final-20261221-24731
+cd7875d9b7056fc635e0af69d3d817b02077ad9c	refs/heads/mirror/issue-24775-final-20261221-24731-checks
+88a26fe9ad04e97b750554ca7157762829f4df5e	refs/heads/mirror/issue-24775-final-20261221-24731-cloud
+1292a9722049c98120655342f9ec8e1787b1be6e	refs/heads/mirror/issue-24775-final-20261221-24731-identity
+c5d20fdc5508e8d42b3df735081f736b67bca762	refs/heads/mirror/issue-24775-final-20261221-24731-verified
+2139a2de53dc1725384609820ae8dd36fd497870	refs/heads/mirror/issue-24775-final-20261221-24765
+5538d089010a83e922ad09b29893a17feee3d59d	refs/heads/mirror/issue-24775-final-20261221-24765-checks
+ff5d843dafcc8b5ab65387762af4b3196d3fe634	refs/heads/mirror/issue-24775-final-20261221-24765-lifetime
+8d9cecab1522b0d8f7deb114d4a06f73f380e919	refs/heads/mirror/issue-24775-final-20261221-24765-verified
+4065083d7d64352ecd4b7d2162e44c2393c01fab	refs/heads/mirror/issue-24775-qfn-audit-20261221
+f657ee7f2513ae2721ff34550c6747dd46fb650d	refs/heads/mirror/issue-24775-system-review-20261221
+ea3c6be24c67fd5acb10e0a7fab309542ffd13a1	refs/heads/perf/local-queue-row-thumbnails
+tip 136ec9295038f3684153872d821ddc503619198a 42530d4b0dbb8feddeda12f0377ad81a82337850 e243b5d773a78d0a639469214fb2f0cade6460e0 Dante bunggl@naver.com
+p14897 1c1a3bf4c5289d7f1a7ee3841156cc454e6a21f6 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 9084a10e7057ae559ed8121adeb11fefa371d327 xmarre 54859656+xmarre@users.noreply.github.com
+p10841 18f5160e3cb7e143f42f69016e8c035fc91e4ab3 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f50eb940b291951f06157c5fd9746122cb4d7d1f xmarre 54859656+xmarre@users.noreply.github.com
+p24637 6075711686ef4cb8619fce6a7c77c498048ad66b 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab b2fd3b3d618c90e793573118d9d92e3021bb3b57 xmarre 54859656+xmarre@users.noreply.github.com
+p24636 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f6595087b9a712b4e4de42c124e0803d7bd6052a xmarre 54859656+xmarre@users.noreply.github.com
+verified65 8d9cecab1522b0d8f7deb114d4a06f73f380e919 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 84d2719463a928c87f32807f390c8a063a7e82e6 xmarre 54859656+xmarre@users.noreply.github.com
+p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174 xmarre 54859656+xmarre@users.noreply.github.com
+identity31 1292a9722049c98120655342f9ec8e1787b1be6e 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 4562eb7315648a5fa1637011ecf93524adb796c0 xmarre 54859656+xmarre@users.noreply.github.com
+p25020 e6f813c9a777c1663780702bdd8adf307aa266e8 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 5e617c147552fed1a4fcd012ba019cb65cb93e64 xmarre 54859656+xmarre@users.noreply.github.com
+audit b2318b97f1ff03d76fac8841fa535c4cc0cf40c0 b146948f31d4e8dabf1415cb297129b153ec2547 ced887d1266d3733d3ed6b67acf3f99acb84c6b8 xmarre 54859656+xmarre@users.noreply.github.com
+39dabadf p24637
+b2fd3b3d618c90e793573118d9d92e3021bb3b57
+39dabadf p24636
+f6595087b9a712b4e4de42c124e0803d7bd6052a
+39dabadf verified65
+84d2719463a928c87f32807f390c8a063a7e82e6
+39dabadf p24766
+5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174
+39dabadf identity31
+4562eb7315648a5fa1637011ecf93524adb796c0
+39dabadf p24637 p24636 verified65 p24766 identity31
+cb461e37678fab812e6d4f8700fe88036e652867
+39dabadf identity31 p24766 verified65 p24636 p24637
+cb461e37678fab812e6d4f8700fe88036e652867
+39dabadf p24637 identity31 p24636 verified65 p24766
+cb461e37678fab812e6d4f8700fe88036e652867
+39dabadf p14897 p10841 p24637 p24636 verified65 p24766 identity31 p25020
+c1968cbbf297b251ee4517f161fc65a583bac0bc
+39dabadf p10841 p14897 p24637 verified65 p24766 identity31 p25020 p24636
+c1968cbbf297b251ee4517f161fc65a583bac0bc
+tip p24637
+1db8b4c700e5a5287d7c0eeb4964f2af293e5be1
+tip p24636
+3099212e98473912bac37ceeb85a0e48bbdfc448
+tip verified65
+f6b428057dc7fcce737b69227652c210edbcc9b6
+tip p24766
+810c1944a24d64bc947150623f0affb00775ea0b
+tip identity31
+fa8b621428ce9fccc0837d8a6ca0f0552e15cb08
+tip p24637 p24636 verified65 p24766 identity31
+f4e437eec0dd2f5e1218071054d64df7c4e54395
+tip identity31 p24766 verified65 p24636 p24637
+f4e437eec0dd2f5e1218071054d64df7c4e54395
+tip p24637 identity31 p24636 verified65 p24766
+f4e437eec0dd2f5e1218071054d64df7c4e54395
+tip p14897 p10841 p24637 p24636 verified65 p24766 identity31 p25020
+f75eac213fbbba5ae0a611096f581636ec05a148
+tip p10841 p14897 p24637 verified65 p24766 identity31 p25020 p24636
+f75eac213fbbba5ae0a611096f581636ec05a148
+#24731
+server-facts: no findings on changed lines in 11 file(s)
+gate=0
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 7ms on 22 files using 9 threads.
+fmt=0
+lint=0
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  8 passed (8)
+      Tests  120 passed (120)
+   Start at  21:59:07
+   Duration  14.49s (import 32%, setup 27%, tests 21%, environment 12%, transform 8%)
+
+tests=0
+#24765
+server-facts: no findings on changed lines in 5 file(s)
+gate=0
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 3ms on 6 files using 9 threads.
+fmt=0
+
+ RUN  v5.0.5 /tmp/media
+
+
+ Test Files  7 passed (7)
+      Tests  103 passed (103)
+   Start at  21:53:49
+   Duration  10.06s (import 29%, setup 28%, tests 22%, environment 11%, transform 9%)
+
+tests=0
+0
+Combined
+
+ RUN  v5.0.5 /tmp/full
+
+
+ Test Files  26 passed (26)
+      Tests  815 passed (815)
+   Start at  21:59:26
+   Duration  92.32s (tests 33%, import 28%, setup 23%, environment 10%, transform 5%)
+
+0
+Focused vue-tsc exit
+0
+Prior production-equivalent dependency cruiser, Knip
+
+✔ no dependency violations found (1511 modules, 8587 dependencies cruised)
+
+0
+0
+Fallow prior to test-only it.for and assert.exists
+  (lower duplicates.minOccurrences from 3 to see them)
+✓ No issues in 22 changed files (25.04s)
+0
+  (--explain-skipped for the list)
+✓ No issues in 6 changed files (42.72s)
+0
+Prior app typecheck
+▎ TNB ACTIVE — `typescript` is the tsgo-backed fork
+137
+Prior interrupted 7affe190, then retry
+Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file /tmp/full/src/platform/workflow/core/services/workflowService.test.ts
+
+ Test Files  3 passed (3)
+      Tests  316 passed (316)
+   Start at  21:58:34
+   Duration  16.36s (tests 47%, import 15%, environment 14%, setup 13%, transform 11%)
+
+0
+
+Final checks
+undefined
+cd /tmp/full;export GOMAXPROCS=1 GOMEMLIMIT=2000MiB;python - <<'PY'
+import json,subprocess
+files=['global.d.ts','src/vite-env.d.ts','src/types/index.ts','vite.config.mts','src/types/**/*.d.ts']
+for ref in ['verified65','identity31']:
+ files.extend(subprocess.check_output(['git','diff','--name-only','39dabadf',ref],text=True).splitlines())
+json.dump({'extends':'./tsconfig.json','compilerOptions':{'incremental':False,'tsBuildInfoFile':None},'include':files},open('tsconfig.review.json','w'))
+PY
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.review.json >/tmp/ftypes 2>&1;echo $? >>/tmp/ftypes;rm tsconfig.review.json
+[
+  {
+    "n": 24637,
+    "head": "fix/queue-snapshot-ownership",
+    "sha": "6075711686ef4cb8619fce6a7c77c498048ad66b",
+    "state": "open",
+    "commits": 1,
+    "mergeable": true,
+    "unresolved": 5,
+    "current": [
+      [
+        4988439765,
+        "2026-12-19T15:08:53Z"
+      ]
+    ],
+    "reviews": [
+      [
+        "dante01yoon",
+        "DISMISSED",
+        "2026-12-20T09:02:50Z"
+      ],
+      [
+        "dante01yoon",
+        "APPROVED",
+        "2026-12-21T17:22:58Z"
+      ]
+    ],
+    "last": "2026-12-21T17:22:58Z",
+    "ci": {
+      "completed/action_required": 19
+    },
+    "status": "blocked",
+    "restSHA": "6075711686ef4cb8619fce6a7c77c498048ad66b"
+  },
+  {
+    "n": 24731,
+    "head": "fix/retain-resolved-asset-history",
+    "sha": "1292a9722049c98120655342f9ec8e1787b1be6e",
+    "state": "open",
+    "commits": 1,
+    "mergeable": true,
+    "unresolved": 11,
+    "current": [],
+    "reviews": [],
+    "last": "2026-12-21T19:48:56Z",
+    "ci": {
+      "completed/action_required": 19
+    },
+    "status": "blocked",
+    "restSHA": "1292a9722049c98120655342f9ec8e1787b1be6e"
+  },
+  {
+    "n": 24636,
+    "head": "perf/local-queue-row-thumbnails",
+    "sha": "ea3c6be24c67fd5acb10e0a7fab309542ffd13a1",
+    "state": "open",
+    "commits": 1,
+    "mergeable": true,
+    "unresolved": 0,
+    "current": [],
+    "reviews": [],
+    "last": "2026-12-03T06:46:37Z",
+    "ci": {
+      "completed/action_required": 19
+    },
+    "status": "blocked",
+    "restSHA": "ea3c6be24c67fd5acb10e0a7fab309542ffd13a1"
+  },
+  {
+    "n": 24765,
+    "head": "fix/cancel-obsolete-node-previews",
+    "sha": "8d9cecab1522b0d8f7deb114d4a06f73f380e919",
+    "state": "open",
+    "commits": 1,
+    "mergeable": true,
+    "unresolved": 0,
+    "current": [],
+    "reviews": [],
+    "last": "2026-12-21T20:57:11Z",
+    "ci": {
+      "completed/action_required": 19
+    },
+    "status": "blocked",
+    "restSHA": "8d9cecab1522b0d8f7deb114d4a06f73f380e919"
+  },
+  {
+    "n": 24766,
+    "head": "fix/retire-obsolete-render-loops",
+    "sha": "cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e",
+    "state": "open",
+    "commits": 1,
+    "mergeable": true,
+    "unresolved": 0,
+    "current": [],
+    "reviews": [],
+    "last": "2026-12-11T05:03:52Z",
+    "ci": {
+      "completed/action_required": 19
+    },
+    "status": "blocked",
+    "restSHA": "cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e"
+  }
+]
