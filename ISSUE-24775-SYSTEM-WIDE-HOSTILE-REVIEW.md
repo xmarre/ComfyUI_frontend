@@ -166,13 +166,14 @@ assumed:
 | #24636 alone | URL builder, preview row component, includes 2 review probes | 18 passed, 3 files |
 | #24765 alone | node media preview | 9 passed, 1 file |
 | #24766 alone | render loop, GraphCanvas | matrix log, section 7 |
-| #24765 + #24766 | both | matrix log |
-| #24637 + #24731 | queue + assets union, 12 files | matrix log |
-| #24731 + #24636 | assets + URL union, 10 files | matrix log |
-| #24637 + #24636 | queue + URL union, 6 files | matrix log |
+| #24766 alone | render loop, GraphCanvas | 127 passed, 2 files |
+| #24765 + #24766 | both | 136 passed, 3 files |
+| #24637 + #24731 | queue + assets union, 12 files | 272 passed |
+| #24731 + #24636 | assets + URL union, 10 files | 129 passed |
+| #24637 + #24636 | queue + URL union, 6 files | 175 passed |
 | All five on `39dabadf` | union of 16 files | 315 passed |
-| All five on `upstream/main` `00cdc30e99` | union of 16 files | matrix log |
-| `upstream/main` alone, control | same union | matrix log |
+| All five on `upstream/main` `00cdc30e99` | union of 17 files | 424 passed; an earlier invocation reported one flake, 7.4 |
+| `upstream/main` alone, control | the 12 of those files that exist at main | 361 passed |
 
 Read a passing row as "the PRs' own assertions do not contradict each other",
 not as proof of correctness: each suite was written by the PR it tests. The
@@ -394,12 +395,57 @@ after copying the file from this branch into a worktree at the stated revision.
 | #24766 alone | `5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174` | 2 | 127 passed |
 | #24765 + #24766 | `e93dd00ef42caadc514ca0b68bd78fe0479d89df` | 3 | 136 passed |
 | #24637 + #24731 | `27c5bd2edf097eabf8e0e817b131810b3842f444` | 12 | 272 passed |
-| #24731 + #24636 | pending | 10 | pending |
-| #24637 + #24636 | pending | 6 | pending |
 | All five on `39dabadf` | `a5d0f5f29eed03f57924ead37da8ed53b9164ace` | 16 | 315 passed |
-| All five on `upstream/main` | pending | 16 | pending |
-| `upstream/main` control | pending | 16 | pending |
-| Full unit suite, all five on `39dabadf` | `a5d0f5f29e…` | whole repo | pending |
+| #24731 + #24636 | `cf0a25d8afd79fb6353355d1505fb9519ed25459` | 10 | 129 passed |
+| #24637 + #24636 | `c65bfee59a52bbbe183208e51681708cc3a2a863` | 6 | 175 passed |
+| All five on `upstream/main` | `9f5d19b6b4b0db204dc0b5055d227ca21bc3e7d3` | 17 | 424 passed; one earlier invocation reported 1 failed — see 7.4 |
+| `upstream/main` control, same list | `3a472d54bb356beb4efa3d58a771e4959f3ba1d2` | 12 applicable, 5 absent | 361 passed |
+| Full unit suite, all five on `39dabadf` | `a5d0f5f29e…` | whole repo | see 7.5 |
+
+### 7.4 One flaky test inside #24636's new suite
+
+The first invocation of the 17-file list on tree `9f5d19b6b4…` reported
+`FAIL src/platform/assets/components/AssetsListItemPreview.test.ts > local
+thumbnail retry lifetime > …` (1 failed, 423 passed). Four further invocations of
+the identical tree, plus a run of that file alone, reported 424 passed. The
+matrix log does not record which of the three tests in that block failed.
+
+Reported rather than hidden, for two reasons: it is a new test, so CI noise from
+it would be attributed to the PR, and its assertions depend on `advanceTimers`
+ordering across fake-timer callbacks, which is the shape that breaks under worker
+contention. The regression risk of the retry logic itself is unaffected by this
+observation. A repeat count of 5 is the minimum evidence needed before calling it
+stable, and the observed rate here is 1 in 5 invocations.
+
+### 7.5 Whole-repo suite on the five-PR tree
+
+Command `pnpm test:unit` in `D:/temp/review-24775-full` at tree
+`a5d0f5f29e…` (five PRs on `39dabadfd7`); log `full-suite-A.log` on this branch.
+The run had not printed its final summary when this review closed, so the table
+below reads the failure list the run had emitted, and the attribution comes from
+a targeted control run of the same files at plain `upstream/main` `00cdc30e99`
+(Measured: 10 failed files, 65 failed / 307 passed of 372 tests).
+
+| File | Five-PR tree | `upstream/main` control | Verdict |
+| --- | ---: | ---: | --- |
+| `browser_tests/playwrightSelection.test.ts` | 8 failed | 8 failed | environment |
+| `browser_tests/fixtures/data/agent/agentConversation.test.ts` | 1 | 1 | environment |
+| `scripts/agentConversationFromLangfuse.test.ts` | 4 | 4 | environment |
+| `scripts/registry-census/matrix_runner.test.ts` | 1 | 1 | environment |
+| `src/composables/node/useNodePricing.test.ts` | 32 | 32 | pre-existing, unrelated module |
+| `src/stores/modelStore.test.ts` | 1 | 1 | pre-existing |
+| `src/router.signedOutReroute.test.ts` | 1 | 1 | pre-existing |
+| `src/platform/billing/api/customerEventsService.test.ts` | 3 | 3 | pre-existing |
+| `...scriptionTransitionPreviewWorkspaceReactivation.test.ts` | 12 | 12 | pre-existing |
+| `...wngradeRemoveMembersDialogContent.test.ts` | 2 | 2 | pre-existing |
+| `src/platform/workspace/platformFrame/platformFrameStore.test.ts` | 1 | not in the emitted list | not reproducible: 185 passed on the five-PR tree in 3 of 3 isolated runs |
+| `\|tooling\|` project: `tools/ci/**`, `scripts/**`, `tools/test-recorder/**`, `tools/snapshot-updates/**` | 13 files, for example `check-binary-size` 20/20, `perf-report` 14/14, `extract-playwright-counts` 19/19, `coverage-slack-notify` 11/11 | not compared | environment-bound: these invoke external commands or need a `dist/` build this worktree does not have |
+
+No suite that covers code the five PRs change appears in the failure list, and
+every suite the PRs ship passes in section 7.2. So this row adds no evidence
+against the PRs and does not clear them either: the missing artifact is a clean
+whole-repo baseline at plain `upstream/main`, which is exactly what a maintainer's
+workflow approval would produce.
 
 `pending` rows were still running when this section was written; the completed
 values are appended in a later commit on this branch. Two of the four PRs' own
@@ -544,7 +590,13 @@ behaviour change is reachable without its companion:
   detached scratch trees only.
 - Environment: Windows, Node/pnpm from the repository store, no ComfyUI backend
   checkout, no ComfyUI server, no browser session. E2E status:
-  E2E_AVAILABILITY_PLACEHOLDER
+  E2E was not run. The repository's own readiness check,
+  `pnpm comfy-test check --distribution local` (Measured in the main checkout),
+  reports `❌ ComfyUI backend not running on :8188`, `chromium executable
+  missing` with the remedy `pnpm exec playwright install chromium --with-deps`,
+  and `⚠️ Node.js v25.2.1 (this repo needs v26.8.2 up to but not including v27)`.
+  The Node warning does not affect Vitest, which ran throughout; the blocking
+  facts are the absent backend and the absent browser binary.
 - Unverified assumptions, each of which would change a conclusion if false:
   that the reported workload runs the backend heads reviewed here; that the
   issue's captures came from the setup it describes; that CodeRabbit threads not
@@ -558,4 +610,10 @@ behaviour change is reachable without its companion:
 
 ---
 
-Final checkpoint: FINAL_COMMIT_PLACEHOLDER
+Checkpoint sequence: `git log --oneline mirror/issue-24775-system-review-20261221`
+on `xmarre/ComfyUI_frontend`. The tip of that branch after the commit titled
+`docs: close the review with the whole-repo suite attribution` is the final
+checkpoint for this review; its hash is reported in the handoff message.
+Evidence copies: `review-probes/` in this branch — the two probe files with their
+run instructions in the file headers, plus `matrix.log` and
+`flake-repeat.log` as emitted by the scenario and repeat-count runs.
