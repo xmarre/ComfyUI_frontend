@@ -1,3 +1,7 @@
+import {
+  activePreviewLoads,
+  removeManagedVideoWidget,
+} from '@/composables/node/nodePreviewLifetime'
 import type {
   LGraph,
   LGraphNode,
@@ -55,6 +59,8 @@ export function clearNodePreviewCacheForValues(
 ): void {
   if (deletedValues.size === 0) return
   for (const node of findNodesReferencingValues(rootGraph, deletedValues)) {
+    activePreviewLoads.get(node)?.abort()
+    removeManagedVideoWidget(node)
     removeOutputsForNode(node)
     node.imgs = undefined
     node.videoContainer = undefined
