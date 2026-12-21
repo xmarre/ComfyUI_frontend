@@ -1,0 +1,131 @@
+newmain 42530d4b0dbb8feddeda12f0377ad81a82337850 8733ce03130f1b6df02fb15d1cfcfb050c608f02 1ad011ddafcf9bae59873f6fd8dcf55c058671a8 benjcooley benjcooley@gmail.com
+p14897 1c1a3bf4c5289d7f1a7ee3841156cc454e6a21f6 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 9084a10e7057ae559ed8121adeb11fefa371d327 xmarre 54859656+xmarre@users.noreply.github.com
+p10841 18f5160e3cb7e143f42f69016e8c035fc91e4ab3 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f50eb940b291951f06157c5fd9746122cb4d7d1f xmarre 54859656+xmarre@users.noreply.github.com
+p24637 6075711686ef4cb8619fce6a7c77c498048ad66b 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab b2fd3b3d618c90e793573118d9d92e3021bb3b57 xmarre 54859656+xmarre@users.noreply.github.com
+p24636 ea3c6be24c67fd5acb10e0a7fab309542ffd13a1 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab f6595087b9a712b4e4de42c124e0803d7bd6052a xmarre 54859656+xmarre@users.noreply.github.com
+verified65 8d9cecab1522b0d8f7deb114d4a06f73f380e919 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 84d2719463a928c87f32807f390c8a063a7e82e6 xmarre 54859656+xmarre@users.noreply.github.com
+p24766 cc19aa39fbc29abfddfd49cd5b7bd22c9275c79e 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174 xmarre 54859656+xmarre@users.noreply.github.com
+final31 c5d20fdc5508e8d42b3df735081f736b67bca762 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 9a25b92c0eb91f78d1ee2e3d80451d2ab0472f65 xmarre 54859656+xmarre@users.noreply.github.com
+p25020 e6f813c9a777c1663780702bdd8adf307aa266e8 39dabadfd7f069c86f4f06b9ac6d36d02c6ad8ab 5e617c147552fed1a4fcd012ba019cb65cb93e64 xmarre 54859656+xmarre@users.noreply.github.com
+audit b2318b97f1ff03d76fac8841fa535c4cc0cf40c0 b146948f31d4e8dabf1415cb297129b153ec2547 ced887d1266d3733d3ed6b67acf3f99acb84c6b8 xmarre 54859656+xmarre@users.noreply.github.com
+39dabadf p24637
+b2fd3b3d618c90e793573118d9d92e3021bb3b57
+39dabadf p24636
+f6595087b9a712b4e4de42c124e0803d7bd6052a
+39dabadf verified65
+84d2719463a928c87f32807f390c8a063a7e82e6
+39dabadf p24766
+5ef7a8dbd7c1bf536bf0899ca6e5fd103d801174
+39dabadf final31
+9a25b92c0eb91f78d1ee2e3d80451d2ab0472f65
+39dabadf p24637 p24636 verified65 p24766 final31
+89de1b57ea8d5556cac89c36e38aa5a6d9393da5
+39dabadf final31 p24766 verified65 p24636 p24637
+89de1b57ea8d5556cac89c36e38aa5a6d9393da5
+39dabadf p24637 final31 p24636 verified65 p24766
+89de1b57ea8d5556cac89c36e38aa5a6d9393da5
+39dabadf p14897 p10841 p24637 p24636 verified65 p24766 final31 p25020
+5d1a1f10f2f171ce2924fcc3c254b8141d596f95
+39dabadf p10841 p14897 p24637 verified65 p24766 final31 p25020 p24636
+5d1a1f10f2f171ce2924fcc3c254b8141d596f95
+newmain p24637
+b38c5ff0da3f35c462fd84ced6cc4c614cc7a28b
+newmain p24636
+22d3f4e8c6f1438d0afe80a6e54b4bc1dbb89358
+newmain verified65
+5b2c3fbbad86d914fdb0e767f37e00b024b75be1
+newmain p24766
+534d75ee7c8c686261b67b8467e50778b923bd40
+newmain final31
+1a211917a20f8aeff3dc0dccaea8cdafb4973875
+newmain p24637 p24636 verified65 p24766 final31
+cd2dd78da82d40c8afec548f66332e2a629aac8c
+newmain final31 p24766 verified65 p24636 p24637
+cd2dd78da82d40c8afec548f66332e2a629aac8c
+newmain p24637 final31 p24636 verified65 p24766
+cd2dd78da82d40c8afec548f66332e2a629aac8c
+newmain p14897 p10841 p24637 p24636 verified65 p24766 final31 p25020
+ee31e1c168fd0259f7105a9ac16803dc32b1950c
+newmain p10841 p14897 p24637 verified65 p24766 final31 p25020 p24636
+ee31e1c168fd0259f7105a9ac16803dc32b1950c
+Intermediate 5538d089 + c5d20fdc on 8733ce03
+latest p24637 p24636 c65 p24766 final31
+5540f3151047d597cbcbfa29fa6a56ed5b7709b4
+latest final31 p24766 c65 p24636 p24637
+5540f3151047d597cbcbfa29fa6a56ed5b7709b4
+latest p24637 final31 p24636 c65 p24766
+5540f3151047d597cbcbfa29fa6a56ed5b7709b4
+latest p14897 p10841 p24637 p24636 c65 p24766 final31 p25020
+ef2c80071614f2bcf78f9be3e90436a67f69c581
+latest p10841 p14897 p24637 c65 p24766 final31 p25020 p24636
+ef2c80071614f2bcf78f9be3e90436a67f69c581
+
+ Test Files  20 passed (20)
+      Tests  390 passed (390)
+   Start at  21:50:04
+   Duration  44.88s (tests 27%, import 26%, setup 20%, transform 18%, environment 9%)
+
+0
+Widget replacement before fix 5538d089
+
+ RUN  v5.0.5 /tmp/media
+
+ ❯ |frontend| src/composables/node/useNodeImage.test.ts (12 tests | 1 failed | 11 skipped) 64ms
+   ❯ useNodeVideo (5)
+     × keeps one set of node callbacks across preview replacements 60ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |frontend| src/composables/node/useNodeImage.test.ts > useNodeVideo > keeps one set of node callbacks across preview replacements
+AssertionError: expected "vi.fn()" to be called once, but got 2 times
+ ❯ src/composables/node/useNodeImage.test.ts:110:20
+    108|     clearNodeMediaPreview(node)
+    109|     node.onResize?.(node.size)
+    110|     expect(resize).toHaveBeenCalledOnce()
+       |                    ^
+    111|
+    112|     useNodeVideo(node).showPreview()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 skipped (12)
+   Start at  21:50:52
+   Duration  4.57s (import 43%, setup 27%, transform 22%, environment 6%, tests 1%)
+
+History c5d20fdc
+server-facts: no findings on changed lines in 11 file(s)
+gate=0
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 11ms on 22 files using 9 threads.
+fmt=0
+
+ Test Files  8 passed (8)
+      Tests  118 passed (118)
+   Start at  21:49:46
+   Duration  13.61s (import 32%, setup 27%, tests 24%, environment 9%, transform 8%)
+
+tests=0
+type aware lint retry exit
+0
+note: hid 1 clone group below minOccurrences
+  (lower duplicates.minOccurrences from 3 to see them)
+✓ No issues in 22 changed files (40.25s)
+0
+Widget ff5d843d before test-only assert.exists
+note: skipped 4090 files matching default duplicates ignores
+  (--explain-skipped for the list)
+✓ No issues in 6 changed files (42.72s)
+0
+
+
+ Test Files  7 passed (7)
+      Tests  103 passed (103)
+   Start at  21:51:52
+   Duration  12.52s (import 32%, setup 29%, tests 14%, transform 13%, environment 11%)
+
+tests=0
+▎ TNB ACTIVE — `typescript` is the tsgo-backed fork
