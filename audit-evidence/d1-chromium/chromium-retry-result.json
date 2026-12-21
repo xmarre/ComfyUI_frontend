@@ -1,0 +1,52 @@
+{
+ "404": {
+  "first": {
+   "result": "failed",
+   "attempts": 6
+  },
+  "firstMs": 15534,
+  "firstHits": 6,
+  "remount": {
+   "result": "failed",
+   "attempts": 6
+  },
+  "totalHits": 12
+ },
+ "503": {
+  "first": {
+   "result": "failed",
+   "attempts": 6
+  },
+  "firstMs": 15528,
+  "firstHits": 6,
+  "remount": {
+   "result": "failed",
+   "attempts": 6
+  },
+  "totalHits": 12
+ },
+ "ok": {
+  "ok1": {
+   "result": "loaded",
+   "attempts": 1
+  },
+  "ok2": {
+   "result": "loaded",
+   "attempts": 1
+  },
+  "afterReload": {
+   "result": "loaded",
+   "attempts": 1
+  },
+  "hits": [
+   {
+    "path": "/view?filename=y.png&res=128&mode=ok",
+    "inm": null
+   },
+   {
+    "path": "/view?filename=y.png&res=128&mode=ok",
+    "inm": "\"e1\""
+   }
+  ]
+ }
+}

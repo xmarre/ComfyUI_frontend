@@ -1,0 +1,13 @@
+<!doctype html><html><body><div id="c"></div><script>
+// Mirrors AssetsListItemPreview + useRetryableMediaSrc: each retry destroys the
+// <img> (key change through undefined) and creates a new element with the same src.
+const DELAYS=[500,1000,2000,4000,8000];
+window.mountRow=(src,{fetchpriority}={})=>new Promise(resolve=>{
+  let used=0; const c=document.getElementById('c');
+  const make=()=>{const img=document.createElement('img'); if(fetchpriority) img.setAttribute('fetchpriority',fetchpriority);
+    img.onload=()=>{resolve({result:'loaded',attempts:used+1}); img.remove();};
+    img.onerror=()=>{img.remove(); if(used>=DELAYS.length){resolve({result:'failed',attempts:used+1});return;}
+      setTimeout(make,DELAYS[used++]);};
+    img.src=src; c.appendChild(img);};
+  make();});
+</script></body></html>
