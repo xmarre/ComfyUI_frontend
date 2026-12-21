@@ -1,0 +1,18 @@
+ee31e1c168fd0259f7105a9ac16803dc32b1950c
+Failed to enrich job 11111111-1111-4111-8111-111111111111 with assets: Error: [vitest] No "getJobAssetsResult" export is defined on the "@/platform/queue/services/jobOutputCache" mock. Did you forget to return it from "vi.mock"?
+Failed to enrich job 11111111-1111-4111-8111-111111111111 with assets: Error: [vitest] No "getJobAssetsResult" export is defined on the "@/platform/queue/services/jobOutputCache" mock. Did you forget to return it from "vi.mock"?
+ FAIL  |frontend| src/platform/assets/composables/useCloudAssetIdentity.test.ts > resolveCloudAssetIdentity > finds the asset of a job history tile among the assets of its job
+ FAIL  |frontend| src/platform/assets/composables/useCloudAssetIdentity.test.ts > resolveCloudAssetIdentity > takes the hash of an expanded job output from the assets of its job
+ Test Files  1 failed | 25 passed (26)
+      Tests  2 failed | 811 passed (813)
+src/stores/assetsStore.history.test.ts(747,40): error TS2540: Cannot assign to 'assetsEnabled' because it is a read-only property.
+src/stores/assetsStore.history.test.ts(950,40): error TS2540: Cannot assign to 'assetsEnabled' because it is a read-only property.
+src/stores/assetsStore.history.test.ts(1002,40): error TS2540: Cannot assign to 'assetsEnabled' because it is a read-only property.
+
+ Test Files  7 passed (7)
+      Tests  103 passed (103)
+   Start at  21:53:49
+   Duration  10.06s (import 29%, setup 28%, tests 22%, environment 11%, transform 9%)
+
+tests=0
+0
