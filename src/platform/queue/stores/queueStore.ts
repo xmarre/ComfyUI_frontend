@@ -43,6 +43,7 @@ export const useQueueStore = defineStore('queue', () => {
   const hasFetchedHistorySnapshot = ref(false)
   const maxHistoryItems = ref(64)
   const isLoading = ref(false)
+  const successfulQueueRefreshes = ref(0)
   const { flags } = useFeatureFlags()
   const updateState = { inFlight: false, dirty: false }
   const hasDirtyUpdate = () => updateState.dirty
@@ -168,6 +169,7 @@ export const useQueueStore = defineStore('queue', () => {
       } else {
         logFetchFailure('Failed to fetch history:', historyResult.reason)
       }
+      if (queueResult.status === 'fulfilled') successfulQueueRefreshes.value++
       if (includeHeld) {
         applyHeldSnapshot()
       } else {
@@ -245,6 +247,7 @@ export const useQueueStore = defineStore('queue', () => {
     hasFetchedHistorySnapshot,
     maxHistoryItems,
     isLoading,
+    successfulQueueRefreshes,
     tasks,
     flatTasks,
     lastJobHistoryPriority,
