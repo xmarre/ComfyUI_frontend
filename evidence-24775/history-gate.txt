@@ -1,0 +1,327 @@
+import {fetchJobOutputDescriptors,fetchJobDetail} from '@comfyorg/api-client/fetchJobs'
+import type { TaskOutput } from '@comfyorg/api-client/executionTypes'
+import type { JobListItem } from '@comfyorg/api-client/jobs/jobTypes'
+import { TaskItemImpl } from '@comfyorg/api-client/jobs/taskItem'
+import { reportError } from '@comfyorg/telemetry/reportError'
+import { appendFileSync } from 'node:fs'
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { mapTaskOutputToAssetItem } from '@/platform/assets/adapters/outputAssetMappers'
+import { mapResolvedHistoryAssetItems } from '@/platform/assets/adapters/outputAssetResolver'
+import type { OutputAssetMetadata } from '@/platform/assets/types/outputAssetMetadata'
+import { api } from '@/scripts/api'
+
+import cases from './auditBackendCases.json'
+import { createHistoryOutputRequests } from './historyOutputRequests'
+
+vi.mock(import('@/scripts/api'))
+vi.mock(import('@comfyorg/telemetry/reportError'))
+
+type Case = (typeof cases)[number]
+
+// Mirrors useJobOutputHistory.createHistoryEntry / createOutputSource on local.
+async function resolve(testCase: Case, payload: unknown) {
+  vi.mocked(reportError).mockClear()
+  const job = {
+    id: 'job',
+    status: 'completed',
+    create_time: 1700000000000,
+    priority: 0,
+    output_revision: 'rev',
+    ...testCase.row,
+  } as JobListItem
+  const task = new TaskItemImpl(job)
+  const response = async () => Response.json({...job,outputs:payload})
+  const parse = async () => payload === testCase.descriptors
+    ? await fetchJobOutputDescriptors(response,'job',undefined,'rev')
+    : (await fetchJobDetail(response,'job'))?.outputs
+
+  if (!task.previewOutput) return { listed: false as const }
+  const preview = [...task.previewableOutputs]
+  const outputCount =
+    task.previewableOutputsCount ?? task.outputsCount ?? preview.length
+  const needsDetail =
+    outputCount > preview.length || job.preview_output?.truncated === true
+  const asset = mapTaskOutputToAssetItem(task, task.previewOutput)
+  const metadata: OutputAssetMetadata = {
+    ...asset.user_metadata,
+    outputCount,
+    allOutputs: preview,
+  } as OutputAssetMetadata
+  vi.mocked(api.getJobOutputDescriptors).mockImplementation(parse)
+  const source = createHistoryOutputRequests()(
+    job.id,
+    preview,
+    needsDetail,
+    'rev',
+    job.previewable_outputs_count ?? undefined,
+  )
+  const outputs = await source.load()
+  return {
+    listed: true as const,
+    needsDetail,
+    accepted: outputs !== undefined,
+    errors: vi.mocked(reportError).mock.calls.length,
+    names: outputs
+      ? mapResolvedHistoryAssetItems(asset, metadata, outputs).map(
+          (item) => `${item.name}|${item.preview_url ?? ''}`,
+        )
+      : undefined,
+  }
+}
+
+describe('audit: descriptor and full-detail parity over real backend shapes', () => {
+  beforeEach(() => vi.clearAllMocks())
+  it.each(cases.map((testCase) => [testCase.name, testCase] as const))(
+    '%s',
+    async (_name, testCase) => {
+      if (testCase.name === 'audio format non-string') {
+        await expect(resolve(testCase, testCase.detail)).rejects.toThrow(
+          TypeError,
+        )
+        return
+      }
+      const viaDescriptors = await resolve(testCase, testCase.descriptors)
+      const viaDetail = await resolve(testCase, testCase.detail)
+      appendFileSync(
+        process.env.AUDIT_OUT ?? '/dev/null',
+        JSON.stringify({ name: testCase.name, viaDescriptors, viaDetail }) +
+          '\n',
+      )
+      expect(viaDescriptors).toEqual(viaDetail)
+      if (viaDescriptors.listed) expect(viaDescriptors.accepted).toBe(true)
+    },
+  )
+})
+
+it('rejects stale wire revision, wrong count and a different listed preview', async()=>{
+ const c=cases[0]
+ expect(await fetchJobOutputDescriptors(async()=>Response.json({id:'job',output_revision:'old',outputs:c.descriptors}),'job',undefined,'rev')).toBeUndefined()
+ for(const row of [{...c.row,previewable_outputs_count:3},{...c.row,preview_output:{...c.row.preview_output,filename:'missing.png'}}]){
+   expect(await resolve({...c,row},c.descriptors)).toMatchObject({listed:true,accepted:false,errors:1})
+ }
+})
+
+ RUN  v5.0.5 /tmp/verify
+
+
+ Test Files  1 passed (1)
+      Tests  33 passed (33)
+   Start at  20:43:41
+   Duration  2.90s (setup 39%, import 28%, environment 15%, tests 8%, transform 8%, worker 1%)
+
+0
+{"name":"two saved images","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"temp images only","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=temp&subfolder=","a.png|/api/view?filename=a.png&type=temp&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=temp&subfolder=","a.png|/api/view?filename=a.png&type=temp&subfolder="]}}
+{"name":"image plus inline text list","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"image plus bare text string","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"text only short (PreviewAny tuple)","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]}}
+{"name":"text only long (truncated preview)","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":[]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":[]}}
+{"name":"long text plus image in other node","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"animated gif pair","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.gif|/api/view?filename=a.gif&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.gif|/api/view?filename=a.gif&type=output&subfolder="]}}
+{"name":"video under gifs with mp4 format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fh264-mp4&frame_rate=8"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fh264-mp4&frame_rate=8"]}}
+{"name":"gif under gifs with image format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder="]}}
+{"name":"audio","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.flac|/api/view?filename=a.flac&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.flac|/api/view?filename=a.flac&type=output&subfolder="]}}
+{"name":"custom key with video format","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fmp4"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["clip.mp4|/api/view?filename=clip.mp4&type=output&subfolder=&format=video%2Fmp4"]}}
+{"name":"custom key obj","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.obj|/api/view?filename=model.obj&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.obj|/api/view?filename=model.obj&type=output&subfolder="]}}
+{"name":"custom key md (saved text file)","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["notes.md|/api/view?filename=notes.md&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["notes.md|/api/view?filename=notes.md&type=output&subfolder="]}}
+{"name":"saved text file plus image","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","n.txt|/api/view?filename=n.txt&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","n.txt|/api/view?filename=n.txt&type=output&subfolder="]}}
+{"name":"latent file with no renderer plus image","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"bare 3d filename under 3d key","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.glb|/api/view?filename=model.glb&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["model.glb|/api/view?filename=model.glb&type=output&subfolder="]}}
+{"name":"bare 3d filename under custom key","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["shape.GLB|/api/view?filename=shape.GLB&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["shape.GLB|/api/view?filename=shape.GLB&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"3d suffix string under text","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"3d dict under 3d","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["m.glb|/api/view?filename=m.glb&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["m.glb|/api/view?filename=m.glb&type=output&subfolder="]}}
+{"name":"item without filename","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"non-string filename","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"text content dict without filename","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":[]}}
+{"name":"duplicate file listed twice","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"same file from two nodes","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"temp preview before saved output","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","p.png|/api/view?filename=p.png&type=temp&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=","p.png|/api/view?filename=p.png&type=temp&subfolder="]}}
+{"name":"subfolder file","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=x%2Fy"]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder=x%2Fy"]}}
+{"name":"tuple of image dicts","viaDescriptors":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":true,"accepted":true,"errors":0,"names":["b.png|/api/view?filename=b.png&type=output&subfolder=","a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"large non-text report key","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"animated only node plus images","viaDescriptors":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]},"viaDetail":{"listed":true,"needsDetail":false,"accepted":true,"errors":0,"names":["a.png|/api/view?filename=a.png&type=output&subfolder="]}}
+{"name":"non previewable payload only","viaDescriptors":{"listed":false},"viaDetail":{"listed":false}}
+[
+  {
+    "type": "deletion",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 18070802
+  },
+  {
+    "type": "non_fast_forward",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 18070802
+  },
+  {
+    "type": "required_status_checks",
+    "parameters": {
+      "strict_required_status_checks_policy": false,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+        {
+          "context": "cla-assistant",
+          "integration_id": 15368
+        }
+      ]
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 18070802
+  },
+  {
+    "type": "deletion",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "non_fast_forward",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "required_linear_history",
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "pull_request",
+    "parameters": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews_on_push": false,
+      "required_reviewers": [
+        {
+          "minimum_approvals": 0,
+          "file_patterns": [
+            "src/workbench/extensions/agent/**",
+            "browser_tests/tests/agent/**",
+            "browser_tests/fixtures/data/agent/**",
+            "browser_tests/assets/agent/**",
+            "browser_tests/tests/**/*gent*",
+            "browser_tests/fixtures/**/*gent*"
+          ],
+          "reviewer": {
+            "id": 19906835,
+            "type": "Team"
+          }
+        },
+        {
+          "minimum_approvals": 1,
+          "file_patterns": [
+            "**/*",
+            "!apps/website/**",
+            "!src/workbench/extensions/agent/**",
+            "!browser_tests/tests/agent/**",
+            "!browser_tests/fixtures/data/agent/**",
+            "!browser_tests/assets/agent/**",
+            "!browser_tests/tests/**/*gent*",
+            "!browser_tests/fixtures/**/*gent*"
+          ],
+          "reviewer": {
+            "id": 11705538,
+            "type": "Team"
+          }
+        },
+        {
+          "minimum_approvals": 1,
+          "file_patterns": [
+            "apps/website/**"
+          ],
+          "reviewer": {
+            "id": 19423328,
+            "type": "Team"
+          }
+        }
+      ],
+      "require_code_owner_review": true,
+      "dismissal_restriction": {
+        "enabled": false,
+        "allowed_actors": [
+
+        ]
+      },
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": false,
+      "require_extra_approval_for_unattributed_changes": true,
+      "allowed_merge_methods": [
+        "squash"
+      ]
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "required_status_checks",
+    "parameters": {
+      "strict_required_status_checks_policy": false,
+      "do_not_enforce_on_create": true,
+      "required_status_checks": [
+        {
+          "context": "test",
+          "integration_id": 15368
+        },
+        {
+          "context": "lint-and-format",
+          "integration_id": 15368
+        },
+        {
+          "context": "e2e-status",
+          "integration_id": 15368
+        }
+      ]
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "merge_queue",
+    "parameters": {
+      "merge_method": "SQUASH",
+      "max_entries_to_build": 5,
+      "min_entries_to_merge": 1,
+      "max_entries_to_merge": 5,
+      "min_entries_to_merge_wait_minutes": 5,
+      "grouping_strategy": "HEADGREEN",
+      "check_response_timeout_minutes": 60
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 991238
+  },
+  {
+    "type": "pull_request",
+    "parameters": {
+      "required_approving_review_count": 1,
+      "dismiss_stale_reviews_on_push": true,
+      "required_reviewers": [
+
+      ],
+      "require_code_owner_review": false,
+      "dismissal_restriction": {
+        "enabled": false,
+        "allowed_actors": [
+
+        ]
+      },
+      "require_last_push_approval": false,
+      "required_review_thread_resolution": false,
+      "require_extra_approval_for_unattributed_changes": true,
+      "allowed_merge_methods": [
+        "merge",
+        "squash",
+        "rebase"
+      ]
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "Comfy-Org/ComfyUI_frontend",
+    "ruleset_id": 13063689
+  }
+]
